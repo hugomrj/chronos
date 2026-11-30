@@ -121,7 +121,7 @@
       {% for v in versiones %}
       <tr>
         <td>
-          <a href="{{ url_for('horario_detalle', version_id=v.id) }}" style="color: var(--text); font-weight: 700;">
+          <a class="cell-link" href="{{ url_for('horario_detalle', version_id=v.id) }}">
             {{ v.nombre or ('Versión ' ~ v.id) }}
           </a>
           {% if v.notas %}<div class="hint" style="margin-top: 0.1rem;">{{ v.notas }}</div>{% endif %}
@@ -170,7 +170,7 @@
   </table>
   {% if pagina %}{{ paginador(pagina, 'horarios', {}) }}{% endif %}
   {% else %}
-  {{ empty_state('Todavía no hay horarios generados', 'Elegí un turno y generá el primer borrador. El motor respeta profesores, aulas, disponibilidad y reglas.') }}
+  {{ empty_state('Todavía no hay horarios generados', 'Elegí un turno y generá el primer borrador. El motor respeta profesores, disponibilidad y reglas.') }}
   {% endif %}
 </section>
 

@@ -20,7 +20,14 @@
         <label for="nombre">Nombre del nivel</label>
         <input class="input" id="nombre" name="nombre" type="text"
                value="{{ form.get('nombre') or (edit.nombre if edit else '') }}"
-               placeholder="Ej. Primaria" required autofocus>
+               placeholder="Ej. Primaria" maxlength="60" required autofocus>
+      </div>
+      <div class="field fw-2">
+        <label for="horas_semanales">Carga horaria semanal <span class="opt">(opcional)</span></label>
+        <input class="input" id="horas_semanales" name="horas_semanales" type="number" min="0"
+               value="{{ form.get('horas_semanales') or (edit.horas_semanales if edit and edit.horas_semanales is not none else '') }}"
+               placeholder="Ej. 20">
+        <div class="hint">Total de horas que debe cumplir el horario de este nivel.</div>
       </div>
     </div>
     <div class="form-actions">
@@ -50,6 +57,7 @@
     <thead>
       <tr>
         <th>Nivel</th>
+        <th class="c-state">Carga semanal</th>
         <th class="c-state">Grados</th>
         <th style="width: 110px; text-align: right;">Acciones</th>
       </tr>
@@ -58,7 +66,8 @@
       {% for n in items %}
       <tr>
         <td><b>{{ n.nombre }}</b></td>
-        <td class="c-state"><a href="{{ url_for('grados', nivel_id=n.id) }}" title="Ver los grados de {{ n.nombre }}">{{ n.grados|length }}</a></td>
+        <td class="c-state">{{ (n.horas_semanales ~ ' h') if n.horas_semanales else '—' }}</td>
+        <td class="c-state"><a class="cell-link" href="{{ url_for('grados', nivel_id=n.id) }}" title="Ver los grados de {{ n.nombre }}">{{ n.grados|length }}</a></td>
         <td>{{ row_actions(url_for('niveles', editar=n.id), url_for('nivel_eliminar', item_id=n.id), n.nombre) }}</td>
       </tr>
       {% endfor %}

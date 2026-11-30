@@ -23,11 +23,13 @@
 
     {% set estructura_visible = current_user.puede_ver('anios')
        or current_user.puede_ver('niveles') or current_user.puede_ver('especialidades')
-       or current_user.puede_ver('grados') or current_user.puede_ver('areas')
+       or current_user.puede_ver('grados') or current_user.puede_ver('secciones')
+       or current_user.puede_ver('areas')
        or current_user.puede_ver('materias') or current_user.puede_ver('planes')
        or current_user.puede_ver('turnos') or current_user.puede_ver('aulas') %}
     {% set estructura_activa = request.path.startswith('/anios')
        or request.path.startswith('/niveles') or request.path.startswith('/grados')
+       or request.path.startswith('/secciones')
        or request.path.startswith('/turnos') or request.path.startswith('/aulas')
        or request.path.startswith('/materias')
        or request.path.startswith('/areas')
@@ -53,6 +55,9 @@
         {% if current_user.puede_ver('grados') %}
         <a href="/grados" class="sub-item {{ 'active' if request.path.startswith('/grados') }}"><span>Grado / Curso</span></a>
         {% endif %}
+        {% if current_user.puede_ver('secciones') %}
+        <a href="/secciones" class="sub-item {{ 'active' if request.path.startswith('/secciones') }}"><span>Secciones</span></a>
+        {% endif %}
         {% if current_user.puede_ver('areas') %}
         <a href="/areas" class="sub-item {{ 'active' if request.path.startswith('/areas') }}"><span>Áreas</span></a>
         {% endif %}
@@ -60,7 +65,7 @@
         <a href="/materias" class="sub-item {{ 'active' if request.path.startswith('/materias') }}"><span>Materias</span></a>
         {% endif %}
         {% if current_user.puede_ver('planes') %}
-        <a href="/planes" class="sub-item {{ 'active' if request.path.startswith('/planes') }}"><span>Planes</span></a>
+        <a href="/planes" class="sub-item {{ 'active' if request.path.startswith('/planes') }}"><span>Planes de estudio</span></a>
         {% endif %}
         {% if current_user.puede_ver('turnos') %}
         <a href="/turnos" class="sub-item {{ 'active' if request.path.startswith('/turnos') }}"><span>Turnos</span></a>
@@ -92,10 +97,10 @@
 
     <div class="nav-label">Horarios</div>
 
-    {% set horarios_activo = request.path.startswith('/plantillas') or request.path.startswith('/secciones')
+    {% set horarios_activo = request.path.startswith('/plantillas')
        or request.path.startswith('/horarios') or request.path.startswith('/reglas')
        or request.path.startswith('/reportes') %}
-    {% if current_user.puede_ver('plantillas') or current_user.puede_ver('secciones')
+    {% if current_user.puede_ver('plantillas')
        or current_user.puede_ver('reglas') or current_user.puede_ver('horarios')
        or current_user.puede_ver('reportes') %}
     <div class="group {{ 'open' if horarios_activo }}">
@@ -107,9 +112,6 @@
       <div class="sub"><div class="sub-inner">
         {% if current_user.puede_ver('plantillas') %}
         <a href="/plantillas" class="sub-item {{ 'active' if request.path.startswith('/plantillas') }}"><span>Estructura de horarios</span></a>
-        {% endif %}
-        {% if current_user.puede_ver('secciones') %}
-        <a href="/secciones" class="sub-item {{ 'active' if request.path.startswith('/secciones') }}"><span>Secciones y plan</span></a>
         {% endif %}
         {% if current_user.puede_ver('reglas') %}
         <a href="/reglas" class="sub-item {{ 'active' if request.path.startswith('/reglas') }}"><span>Reglas</span></a>

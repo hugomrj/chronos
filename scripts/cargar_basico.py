@@ -33,7 +33,7 @@ from app.models import (
     HorarioVersion, Materia, MateriaEspecialidad, Nivel, PlanEstudio,
     PlanGrado, PlanMateria, PlantillaHorario, Profesor, ProfesorDisponibilidad,
     ProfesorEspecialidad, ProfesorMateria, ProfesorMateriaSeccion, Regla,
-    Seccion, SeccionMateria, Turno, Usuario, Aula, AreaConocimiento,
+    Seccion, SeccionMateria, Turno, Usuario, AreaConocimiento,
 )
 
 # ---------------------------------------------------------------------
@@ -101,11 +101,6 @@ ESTRUCTURA = {
     'dias': [1, 2, 3, 4, 5],
 }
 
-# Aulas: las que usa el colegio.
-AULAS = [
-    ('Aula 1', 'regular', 35),
-]
-
 # Profesor de ejemplo: disponible SOLO los martes.
 # La disponibilidad es independiente de las materias.
 PROFESORES = [
@@ -164,8 +159,7 @@ def limpiar_datos():
 def obtener_colegio():
     """Colegio de la instancia (o el primero de la base).
 
-    Deja el colegio con `usa_aulas = True` para que la base básica llegue
-    siempre con las aulas habilitadas.
+    La base básica viene SIN aulas: deja `usa_aulas = False`.
     """
     usuario = Usuario.query.order_by(Usuario.id).first()
     colegio = usuario.colegio if usuario and usuario.colegio else None
@@ -176,10 +170,10 @@ def obtener_colegio():
         db.session.add(colegio)
         db.session.flush()
 
-    if colegio.usa_aulas is not True:
-        colegio.usa_aulas = True
+    if colegio.usa_aulas is not False:
+        colegio.usa_aulas = False
         db.session.flush()
-        print('  · Uso de aulas activado')
+        print('  · Uso de aulas desactivado')
     return colegio
 
 
@@ -315,23 +309,6 @@ def crear_materias(colegio, areas, niveles):
     return materias
 
 
-def crear_aulas(colegio):
-    aulas = {}
-    for nombre, tipo, capacidad in AULAS:
-        aula = Aula.query.filter_by(
-            colegio_id=colegio.id, nombre=nombre).first()
-        if aula is None:
-            aula = Aula(colegio_id=colegio.id, nombre=nombre, tipo=tipo,
-                        capacidad=capacidad, activa=True)
-            db.session.add(aula)
-            db.session.flush()
-            print(f"  + Aula {nombre} ({tipo})")
-        else:
-            print(f"  · Aula {nombre} ya existe")
-        aulas[nombre] = aula
-    return aulas
-
-
 def crear_profesores(colegio):
     profesores = {}
     for datos in PROFESORES:
@@ -457,8 +434,6 @@ def resumen(colegio):
     print('  Áreas:', [a.nombre for a in
                        AreaConocimiento.query.filter_by(
                            colegio_id=colegio.id).all()])
-    print('  Aulas:', [a.nombre for a in
-                       Aula.query.filter_by(colegio_id=colegio.id).all()])
     print('  Profesores:', [p.nombre for p in
                            Profesor.query.filter_by(colegio_id=colegio.id).all()])
     print('  Planes:', [p.nombre for p in
@@ -503,7 +478,6 @@ def main():
         materias = crear_materias(colegio, areas, niveles)
         crear_planes(colegio, niveles, materias)
         crear_profesores(colegio)
-        crear_aulas(colegio)
         crear_estructura_horario(colegio, turnos)
         db.session.commit()
         resumen(colegio)

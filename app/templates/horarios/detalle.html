@@ -131,7 +131,7 @@
         <th class="c-state">Hora</th>
         <th>Sección</th>
         <th>Materia</th>
-        <th class="c-state">Aula</th>
+        {% if colegio_actual.usa_aulas %}<th class="c-state">Aula</th>{% endif %}
         <th class="c-state">Fijada</th>
       </tr>
     </thead>
@@ -142,7 +142,7 @@
         <td class="c-state">{{ c.bloque.hora_inicio.strftime('%H:%M') }}–{{ c.bloque.hora_fin.strftime('%H:%M') }}</td>
         <td>{{ c.seccion_materia.seccion.grado.nombre }} · {{ c.seccion_materia.seccion.nombre }}</td>
         <td><b>{{ c.seccion_materia.materia.nombre }}</b></td>
-        <td class="c-state">{{ c.aula.nombre if c.aula else '—' }}</td>
+        {% if colegio_actual.usa_aulas %}<td class="c-state">{{ c.aula.nombre if c.aula else '—' }}</td>{% endif %}
         <td class="c-state">{{ 'Sí' if c.fijado else '—' }}</td>
       </tr>
       {% endfor %}
@@ -155,9 +155,10 @@
 
 {% else %}
 {% if secciones|length > 1 %}
-<div class="tabs" style="margin-bottom: 0.75rem;">
+<div class="sec-tabs" role="tablist" aria-label="Secciones del horario">
   {% for s in secciones %}
-  <a class="tab {{ 'on' if seleccionada and s.id == seleccionada.id }}"
+  <a class="sec-tab {{ 'on' if seleccionada and s.id == seleccionada.id }}"
+     role="tab" aria-selected="{{ 'true' if seleccionada and s.id == seleccionada.id else 'false' }}"
      href="{{ url_for('horario_detalle', version_id=version.id, seccion_id=s.id) }}">
     {{ s.grado.nombre }} · {{ s.nombre }}
   </a>
@@ -201,7 +202,9 @@
                   <div class="tt-cell" style="--subj: {{ (celda.seccion_materia.materia.id * 53) % 360 }};">
                     <div class="tt-subject">{{ celda.seccion_materia.materia.nombre }}</div>
                     <div class="tt-meta">{{ celda.profesor.nombre if celda.profesor else 'Sin profesor' }}</div>
+                    {% if colegio_actual.usa_aulas %}
                     <div class="tt-meta">{{ celda.aula.nombre if celda.aula else 'Sin aula' }}</div>
+                    {% endif %}
                     <div class="tt-cell-actions">
                       {% if celda.fijado %}<span class="tt-fixed">Fijada</span>{% endif %}
                       <a href="{{ url_for('horario_detalle', version_id=version.id, seccion_id=seleccionada.id, celda=celda.id) }}"
@@ -270,6 +273,7 @@
           {% endfor %}
         </select>
       </div>
+      {% if colegio_actual.usa_aulas %}
       <div class="field fw-1">
         <label for="aula_id">Aula</label>
         <select class="input vanilla-select" id="aula_id" name="aula_id">
@@ -279,6 +283,7 @@
           {% endfor %}
         </select>
       </div>
+      {% endif %}
       <div class="field fw-1">
         <label for="profesor_id">Profesor</label>
         <select class="input vanilla-select" id="profesor_id" name="profesor_id">

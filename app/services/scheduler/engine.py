@@ -298,10 +298,30 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
     for seccion in secciones:
         plan = sum(sm.horas_semanales for sm in seccion.materias)
         disponibles = len(bloques_clase(seccion.plantilla))
+        meta = seccion.grado.nivel.horas_semanales
+        if meta is not None and plan != meta:
+            if plan < meta:
+                detalle.append(
+                    f'{seccion.grado.nombre} {seccion.nombre}: el nivel '
+                    f'{seccion.grado.nivel.nombre} define {meta} h semanales y '
+                    f'el plan suma {plan} h. Faltan {meta - plan} h.'
+                )
+            else:
+                detalle.append(
+                    f'{seccion.grado.nombre} {seccion.nombre}: el nivel '
+                    f'{seccion.grado.nivel.nombre} define {meta} h semanales y '
+                    f'el plan suma {plan} h. Excede en {plan - meta} h.'
+                )
         if plan > disponibles:
             detalle.append(
                 f'{seccion.grado.nombre} {seccion.nombre}: el plan suma {plan} horas '
                 f'pero la plantilla tiene {disponibles} bloques de clase.'
+            )
+        elif plan < disponibles:
+            advertencias.append(
+                f'{seccion.grado.nombre} {seccion.nombre}: el plan suma {plan} h y '
+                f'la estructura tiene {disponibles}; quedan '
+                f'{disponibles - plan} h libres.'
             )
 
     for item in items:
@@ -423,6 +443,20 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                 lpSum(x[(sm.id, b.id)] for b in del_dia) <= sm.max_bloques_por_dia,
                 name=f"maxdia_{sm.id}_{dia}",
             )
+
+            # Una sola sesión por día: si usa dos bloques, los del medio
+            # también deben ser de la misma materia (sin entradas y salidas).
+            ordenados = sorted(del_dia, key=lambda b: (b.hora_inicio, b.hora_fin))
+            for i in range(len(ordenados)):
+                for k in range(i + 2, len(ordenados)):
+                    primero = x[(sm.id, ordenados[i].id)]
+                    ultimo = x[(sm.id, ordenados[k].id)]
+                    for j in range(i + 1, k):
+                        medio = x[(sm.id, ordenados[j].id)]
+                        prob.addConstraint(
+                            primero + ultimo - medio <= 1,
+                            name=f"seguida_{sm.id}_{dia}_{i}_{j}_{k}",
+                        )
 
     # Una sola clase por sección y bloque
     for seccion in secciones:

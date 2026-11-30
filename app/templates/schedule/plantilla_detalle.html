@@ -11,7 +11,8 @@
     </a>
     <h1>{{ plantilla.nombre }}</h1>
     <p>
-      Turno {{ plantilla.turno.nombre }} · {{ clases }} bloque(s) de clase · {{ recesos }} receso(s)
+      Turno {{ plantilla.turno.nombre }} · hora cátedra {{ minutos_hora_catedra }} min
+      · {{ clases }} bloque(s) de clase · {{ recesos }} receso(s)
       · {{ plantilla.secciones|length }} sección(es)
     </p>
   </div>
@@ -57,6 +58,16 @@
         <input class="input" id="hora_fin" name="hora_fin" type="time"
                value="{{ form.get('hora_fin') or (edit_bloque.hora_fin.strftime('%H:%M') if edit_bloque else '') }}" required>
       </div>
+      <div class="field fw-1" id="durWrap">
+        <label for="horas_catedra">Duración</label>
+        <select class="input vanilla-select" id="horas_catedra">
+          <option value="">—</option>
+          {% for n in range(1, 9) %}
+          <option value="{{ n }}">{{ n }} h cátedra ({{ n * minutos_hora_catedra }} min)</option>
+          {% endfor %}
+        </select>
+        <div class="hint">Calcula «Hasta».</div>
+      </div>
       <div class="field fw-1">
         <label for="tipo">Tipo</label>
         <select class="input vanilla-select" id="tipo" name="tipo">
@@ -92,7 +103,14 @@
         <span class="block-num">{{ b.numero }}</span>
         <div class="block-info">
           <b>{{ b.hora_inicio.strftime('%H:%M') }}–{{ b.hora_fin.strftime('%H:%M') }}</b>
-          <span>{{ 'Receso' if b.tipo == 'receso' else 'Clase' }}</span>
+          {% set dur = ((b.hora_fin.hour * 60 + b.hora_fin.minute) - (b.hora_inicio.hour * 60 + b.hora_inicio.minute)) %}
+          <span>
+            {% if b.tipo == 'receso' %}
+              Receso
+            {% else %}
+              Clase · {{ dur }} min{% if dur % minutos_hora_catedra == 0 %} ({{ dur // minutos_hora_catedra }} h cátedra){% endif %}
+            {% endif %}
+          </span>
         </div>
         <div class="block-actions">
           <a href="{{ url_for('plantilla_detalle', plantilla_id=plantilla.id, editar=b.id, dia=dia) }}"
@@ -117,4 +135,44 @@
     <span>Los recesos no se asignan a materias, pero ocupan un lugar en la jornada.</span>
   </div>
 </section>
+<script>
+(function () {
+  const minutos = {{ minutos_hora_catedra }};
+  const inicio = document.getElementById('hora_inicio');
+  const fin = document.getElementById('hora_fin');
+  const dur = document.getElementById('horas_catedra');
+  const tipo = document.getElementById('tipo');
+  const wrap = document.getElementById('durWrap');
+  if (!inicio || !fin || !dur) return;
+
+  function aMin(v) {
+    const p = v.split(':');
+    return parseInt(p[0], 10) * 60 + parseInt(p[1], 10);
+  }
+  function aHora(m) {
+    m = ((m % 1440) + 1440) % 1440;
+    return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+  }
+  function calcular() {
+    if (!dur.value || !inicio.value) return;
+    fin.value = aHora(aMin(inicio.value) + parseInt(dur.value, 10) * minutos);
+  }
+  function sincronizar() {
+    if (!inicio.value || !fin.value) return;
+    const d = aMin(fin.value) - aMin(inicio.value);
+    if (d > 0 && d % minutos === 0 && d / minutos <= 8) dur.value = String(d / minutos);
+  }
+
+  dur.addEventListener('change', calcular);
+  inicio.addEventListener('change', calcular);
+
+  function actualizarTipo() {
+    const esReceso = tipo && tipo.value === 'receso';
+    if (wrap) wrap.style.display = esReceso ? 'none' : '';
+  }
+  if (tipo) tipo.addEventListener('change', actualizarTipo);
+  actualizarTipo();
+  sincronizar();
+})();
+</script>
 {% endblock %}

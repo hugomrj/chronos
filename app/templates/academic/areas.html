@@ -78,7 +78,7 @@
         <td class="c-state">{{ a.horas_max_semana if a.horas_max_semana is not none else '—' }}</td>
         <td class="c-state">
           {% set total_materias = a.materias|length %}
-          <a href="{{ url_for('materias', area_id=a.id) }}"
+          <a class="cell-link" href="{{ url_for('area_materias', area_id=a.id) }}"
              title="Ver las materias de {{ a.nombre }}">{{ total_materias }}</a>
         </td>
         <td class="c-state">

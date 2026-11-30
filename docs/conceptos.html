@@ -120,6 +120,11 @@
 Educación Media   → 1°, 2°, 3°</code></pre>
 <p>Un colegio puede tener los niveles que necesite. Todo lo demás cuelga del nivel:
 cursos, especialidades y materias.</p>
+<p>Cada nivel puede definir su <b>carga horaria semanal</b>: el total de horas que
+debe cumplir el horario de sus cursos.</p>
+<pre><code>Educación Media · 30 h semanales
+  → cada sección de 1°, 2° y 3° debe sumar 30 h en su plan</code></pre>
+<p>Si el nivel no tiene carga definida, no se controla ese total.</p>
 
 <h2 id="curso">2. Curso (grado)</h2>
 <p>Es un año de esa etapa, <b>sin división</b>.</p>
@@ -302,6 +307,14 @@ El master decide en <b>Ajustes de instancia</b>.</p>
 </div>
 
 <h2 id="reglas">13. Reglas</h2>
+<div class="card nota">
+  <b>Una materia no se parte en el día</b>
+  <p style="margin:.4rem 0 0">
+    Si una materia tiene varias horas el mismo día, van <b>seguidas</b>. No puede
+    entrar, salir a otra materia y volver a entrar. Es una restricción fija del
+    motor; el máximo por día define cuántas horas puede tener esa sesión.
+  </p>
+</div>
 <p>Restricciones que el motor respeta al generar.</p>
 <table>
   <tr><th>Tipo</th><th>Ejemplo</th></tr>
@@ -364,12 +377,20 @@ pide 4, faltan 3.</p>
 <h3>La sección no coincide con el plan</h3>
 <pre><code>1° A: Informática no coincide con el plan
 (sección: 4 h, máx. 1/día; plan: 4 h, máx. 6/día). Sincronizá la sección.</code></pre>
-<p>La sección <b>copia</b> las materias del plan cuando se crea. Si después cambiás
-horas o el máximo por día en el plan, la copia de la sección no se actualiza sola:
-el motor sigue usando la copia.</p>
-<p><b>Se resuelve</b> en Secciones → abrir la sección → Plan →
-<b>Sincronizar desde el plan</b>. También podés editar la materia directamente
-en el plan de esa sección.</p>
+<p><b>El plan es la fuente de verdad.</b> Al guardar una materia en el plan del
+curso, sus horas, máximo por día y bloque doble se copian automáticamente a
+todas las secciones que usan ese plan. No hace falta sincronizar a mano.</p>
+<p>El aviso aparece solo si quedaron datos viejos de una sección creada antes de
+este comportamiento. En ese caso: Secciones → abrir la sección → Plan →
+<b>Sincronizar desde el plan</b>.</p>
+<p>Si editás una materia directamente en el plan de una sección, ese ajuste vale
+hasta que vuelvas a guardar el plan del curso: el plan lo sobrescribe.</p>
+
+<h3>El plan no cumple la carga horaria del nivel</h3>
+<pre><code>1° A: el nivel Educación Media define 20 h semanales y el plan suma 13 h.
+Faltan 7 h.</code></pre>
+<p>El nivel tiene una carga total y el plan del curso no la alcanza (o la supera).
+<b>Se resuelve</b> ajustando las horas de las materias en el plan del curso.</p>
 
 <h3>El plan pide más horas que los bloques de la estructura</h3>
 <pre><code>1° A: el plan suma 40 horas pero la plantilla tiene 30 bloques de clase.</code></pre>

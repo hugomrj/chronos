@@ -1,4 +1,4 @@
-from flask import flash, redirect, render_template, request, url_for
+from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 from sqlalchemy.exc import IntegrityError
 
@@ -17,8 +17,11 @@ from app.utils.colegio import anio_activo, colegio_actual
 def register_teachers_routes(app):
     """CRUD de profesores y su disponibilidad horaria."""
 
-    def _pagina_profesores(colegio, texto):
+    def _pagina_profesores(colegio, texto, materia_id=None):
         consulta = Profesor.query.filter_by(colegio_id=colegio.id)
+        if materia_id:
+            consulta = consulta.filter(Profesor.materias.any(
+                Materia.id == materia_id))
         if texto:
             patron = f'%{texto.strip()}%'
             consulta = consulta.filter(db.or_(
@@ -49,8 +52,14 @@ def register_teachers_routes(app):
         return dict(
             crumb='Profesores',
             items=None,
-            pagina=_pagina_profesores(colegio, request.args.get('q')),
+            pagina=_pagina_profesores(
+                colegio, request.args.get('q'),
+                request.args.get('materia_id', type=int)),
             filtro=request.args.get('q') or '',
+            materia_filtro=(
+                db.session.get(Materia, request.args.get('materia_id', type=int))
+                if request.args.get('materia_id', type=int) else None
+            ),
             materias=materias,
             materias_por_nivel=por_nivel,
             especialidades=Especialidad.query.filter_by(
@@ -132,6 +141,25 @@ def register_teachers_routes(app):
         return render_template('teachers/profesores.html',
                                **_ctx_profesores(colegio, edit=edit,
                                                  seleccionadas=seleccionadas))
+
+    @app.route('/materias/<int:materia_id>/profesores')
+    @login_required
+    def materia_profesores(materia_id):
+        """Docentes que dictan una materia, en una pantalla propia."""
+        colegio = colegio_actual()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        materia = db.session.get(Materia, materia_id)
+        if materia is None or materia.colegio_id != colegio.id:
+            abort(404)
+        items = Profesor.query.filter_by(colegio_id=colegio.id) \
+                              .filter(Profesor.materias.any(Materia.id == materia.id)) \
+                              .order_by(Profesor.nombre).all()
+        return render_template(
+            'teachers/materia_profesores.html',
+            crumb=f'Profesores · {materia.nombre}',
+            materia=materia, items=items,
+        )
 
     @app.route('/profesores/guardar', methods=['POST'])
     @login_required

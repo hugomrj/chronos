@@ -71,7 +71,7 @@
                     <span class="general-cell">
                       <b>{{ datos.celda.seccion_materia.materia.nombre }}</b>
                       <span>{{ datos.celda.profesor.nombre if datos.celda.profesor else 'Sin docente' }}</span>
-                      {% if datos.celda.aula %}<span>{{ datos.celda.aula.nombre }}</span>{% endif %}
+                      {% if colegio_actual.usa_aulas and datos.celda.aula %}<span>{{ datos.celda.aula.nombre }}</span>{% endif %}
                     </span>
                     {% else %}
                     <span class="cell-empty">—</span>

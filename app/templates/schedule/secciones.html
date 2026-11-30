@@ -4,7 +4,7 @@
 
 {% block content %}
 {% if anio %}
-{{ page_head('Secciones', 'Cursos concretos del año lectivo: curso + plan + turno + sección.') }}
+{{ page_head('Secciones', 'Divisiones de cada curso en el año lectivo.') }}
 {% else %}
 <div class="page-head">
   <div>
@@ -93,6 +93,7 @@
                value="{{ form.get('nombre') or (edit.nombre if edit else 'A') }}"
                placeholder="Ej. A" required>
       </div>
+      {% if not colegio_actual or colegio_actual.usa_aulas %}
       <div class="field fw-1">
         <label for="aula_base_id">Aula base <span class="opt">(opcional)</span></label>
         <select class="input vanilla-select" id="aula_base_id" name="aula_base_id">
@@ -102,6 +103,7 @@
           {% endfor %}
         </select>
       </div>
+      {% endif %}
       <div class="field fw-2">
         <label for="plantilla_id">Estructura de horario</label>
         <select class="input vanilla-select" id="plantilla_id" name="plantilla_id" required>
@@ -143,7 +145,7 @@
       <tr>
         <th>Sección</th>
         <th class="c-state">Turno</th>
-        <th class="c-state">Aula base</th>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}<th class="c-state">Aula base</th>{% endif %}
         <th class="c-state">Estructura</th>
         <th>Plan / especialidad</th>
         <th style="width: 175px; text-align: right;">Acciones</th>
@@ -153,6 +155,7 @@
       {% for s in items %}
       {% set total = s.materias|sum(attribute='horas_semanales') %}
       {% set disp = s.plantilla.bloques|selectattr('tipo', 'equalto', 'clase')|list|length %}
+      {% set meta = s.grado.nivel.horas_semanales %}
       <tr>
         <td>
           <b>{{ s.grado.nombre }} · {{ s.nombre }}</b>
@@ -161,13 +164,27 @@
           </div>
         </td>
         <td class="c-state">{{ s.turno.nombre }}</td>
-        <td class="c-state">{{ s.aula_base.nombre if s.aula_base else '—' }}</td>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">{{ s.aula_base.nombre if s.aula_base else '—' }}</td>{% endif %}
         <td class="c-state">{{ s.plan.nombre }}</td>
         <td>
           {% if total > disp %}
             <span class="status" style="color: var(--warn)">{{ total }}/{{ disp }} h</span>
+            <div class="hint" style="color: var(--warn)">Excede {{ total - disp }} h</div>
+          {% elif total < disp %}
+            <span class="status">{{ total }}/{{ disp }} h</span>
+            <div class="hint">Faltan {{ disp - total }} h</div>
           {% else %}
             <span class="status ok">{{ total }}/{{ disp }} h</span>
+            <div class="hint">Completo</div>
+          {% endif %}
+          {% if meta %}
+            {% if total < meta %}
+              <div class="hint" style="color: var(--warn)">Nivel: {{ total }}/{{ meta }} h · faltan {{ meta - total }}</div>
+            {% elif total > meta %}
+              <div class="hint" style="color: var(--warn)">Nivel: {{ total }}/{{ meta }} h · excede {{ total - meta }}</div>
+            {% else %}
+              <div class="hint">Nivel: {{ total }}/{{ meta }} h · cumple</div>
+            {% endif %}
           {% endif %}
         </td>
         <td>

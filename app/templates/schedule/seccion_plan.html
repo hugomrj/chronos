@@ -14,7 +14,7 @@
       {{ seccion.anio_lectivo.nombre }} · {{ seccion.turno.nombre }} · {{ seccion.plantilla.nombre }}
       {% if seccion.plan %} · Plan {{ seccion.plan.nombre }}{% endif %}
       {% if seccion.especialidad %} · {{ seccion.especialidad.nombre }}{% endif %}
-      {% if seccion.aula_base %} · Aula base {{ seccion.aula_base.nombre }}{% endif %}
+      {% if (not colegio_actual or colegio_actual.usa_aulas) and seccion.aula_base %} · Aula base {{ seccion.aula_base.nombre }}{% endif %}
     </p>
   </div>
   <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
@@ -29,6 +29,36 @@
   </div>
 </div>
 
+{% if meta_nivel %}
+{% if total_horas < meta_nivel %}
+<div class="plan-warning">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <div>
+    <b>No se cumple la carga del nivel.</b>
+    {{ seccion.grado.nivel.nombre }} define {{ meta_nivel }} h semanales y el plan suma
+    {{ total_horas }} h. Faltan <b>{{ meta_nivel - total_horas }} h</b>.
+  </div>
+</div>
+{% elif total_horas > meta_nivel %}
+<div class="plan-warning">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <div>
+    <b>El plan supera la carga del nivel.</b>
+    {{ seccion.grado.nivel.nombre }} define {{ meta_nivel }} h semanales y el plan suma
+    {{ total_horas }} h. Excede en <b>{{ total_horas - meta_nivel }} h</b>.
+  </div>
+</div>
+{% else %}
+<div class="plan-warning" style="border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 10%, var(--panel));">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  <div>
+    <b>Cumple la carga del nivel.</b>
+    {{ seccion.grado.nivel.nombre }} define {{ meta_nivel }} h y el plan suma {{ total_horas }} h.
+  </div>
+</div>
+{% endif %}
+{% endif %}
+
 {% if disponible == 0 %}
 <div class="plan-warning">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
@@ -41,6 +71,23 @@
     <b>El plan excede la plantilla.</b>
     Suma {{ total_horas }} horas y solo hay {{ disponible }} bloques de clase por semana.
     Ajustá las horas o ampliá la plantilla antes de generar el horario.
+  </div>
+</div>
+{% elif total_horas < disponible %}
+<div class="plan-warning">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <div>
+    <b>Faltan horas para completar la estructura.</b>
+    El plan suma {{ total_horas }} h y la estructura tiene {{ disponible }} bloques de clase.
+    Quedan <b>{{ disponible - total_horas }} h libres</b>.
+  </div>
+</div>
+{% else %}
+<div class="plan-warning" style="border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 10%, var(--panel));">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+  <div>
+    <b>La estructura está completa.</b>
+    El plan suma {{ total_horas }} h y la estructura tiene {{ disponible }} bloques de clase.
   </div>
 </div>
 {% endif %}
@@ -162,7 +209,7 @@
         <th class="c-state">Máx. / día</th>
         <th class="c-state">Doble</th>
         <th class="c-state">Profesor</th>
-        <th class="c-state">Aula</th>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}<th class="c-state">Aula</th>{% endif %}
         <th style="width: 110px; text-align: right;">Acciones</th>
       </tr>
     </thead>
@@ -190,7 +237,7 @@
             <span class="status off">Automático</span>
           {% endif %}
         </td>
-        <td class="c-state">{{ sm.aula_requerida.nombre if sm.aula_requerida else '—' }}</td>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">{{ sm.aula_requerida.nombre if sm.aula_requerida else '—' }}</td>{% endif %}
         <td>
           <div class="actions-cell">
             <a href="{{ url_for('seccion_plan', seccion_id=seccion.id, editar=sm.id) }}"

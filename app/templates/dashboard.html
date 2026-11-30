@@ -84,6 +84,7 @@
     </div>
   </article>
 
+  {% if colegio_actual.usa_aulas %}
   <article class="dash-card glass metric dc-3">
     <div class="metric-header">
       <div class="ic">
@@ -94,6 +95,7 @@
     <div class="val">{{ stats.aulas }}</div>
     <div class="metric-foot">Espacios habilitados</div>
   </article>
+  {% endif %}
 
   <article class="dash-card glass metric dc-3">
     <div class="metric-header">
@@ -146,6 +148,7 @@
     </div>
   </section>
 
+  {% if colegio_actual.usa_aulas %}
   <section class="dash-card glass dc-6" style="grid-column: span 6;">
     <div class="chart-head">
       <div>
@@ -157,6 +160,7 @@
       <canvas id="chartAulas"></canvas>
     </div>
   </section>
+  {% endif %}
 
   <section class="dash-card glass dc-6" style="grid-column: span 6;">
     <div class="chart-head">
@@ -254,7 +258,7 @@
   var datos = {{ {
       'profesores': metricas.carga_profesor,
       'materias': metricas.carga_materia,
-      'aulas': metricas.ocupacion_aula,
+      'aulas': metricas.ocupacion_aula if colegio_actual.usa_aulas else [],
       'dias': metricas.carga_por_dia
   }|tojson }};
 

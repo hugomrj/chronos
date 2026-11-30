@@ -644,7 +644,11 @@ def register_horarios_routes(app):
         if not colegio:
             flash('Primero creá un colegio para continuar.', 'warning')
             return redirect(url_for('dashboard'))
-        version = _version_de_colegio(version_id, colegio)
+        version = db.session.get(HorarioVersion, version_id)
+        if version is None or version.anio_lectivo.colegio_id != colegio.id:
+            flash('Esa versión ya no existe. Actualizá el listado.', 'warning')
+            return redirect(url_for('horarios'))
+
         if version.estado == 'publicado':
             flash('No se puede eliminar una versión publicada. Archivála primero.', 'error')
             return redirect(url_for('horario_detalle', version_id=version.id))

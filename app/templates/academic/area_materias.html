@@ -1,0 +1,85 @@
+{% extends 'layout/base.html' %}
+{% from 'academic/_partials.html' import row_actions, empty_state %}
+{% block title %}Materias · {{ area.nombre }}{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('areas') }}" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      Áreas
+    </a>
+    <h1>Materias de {{ area.nombre }}</h1>
+    <p>
+      {{ items|length }} materia(s)
+      {% if area.horas_max_semana %} · máximo {{ area.horas_max_semana }} h semanales{% endif %}
+    </p>
+  </div>
+  <div class="quick-actions">
+    <a href="{{ url_for('materias') }}" class="btn btn-ghost">Ver todas las materias</a>
+    <a href="{{ url_for('materias', nuevo=1) }}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Nueva materia
+    </a>
+  </div>
+</div>
+
+<section class="panel glass">
+  <div class="panel-head">
+    <h2>Listado</h2>
+    <span class="hint">{{ items|length }} materia(s)</span>
+  </div>
+
+  {% if items %}
+  <table>
+    <thead>
+      <tr>
+        <th>Materia</th>
+        <th class="c-state">Nivel</th>
+        <th class="c-state">Especialidad</th>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}
+        <th class="c-state">Aula requerida</th>
+        {% endif %}
+        <th style="width: 110px; text-align: right;">Acciones</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for m in items %}
+      <tr>
+        <td><b>{{ m.nombre }}</b></td>
+        <td class="c-state">{{ m.nivel.nombre }}</td>
+        <td class="c-state">
+          {% if m.especialidades %}
+            <div class="pills">
+              {% for e in m.especialidades %}
+              <span class="status">{{ e.nombre }}</span>
+              {% endfor %}
+            </div>
+          {% else %}
+            <span class="status off">Común</span>
+          {% endif %}
+        </td>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}
+        <td class="c-state">
+          {% if m.tipo_aula_requerida %}
+            <span class="status">{{ tipos_label.get(m.tipo_aula_requerida, m.tipo_aula_requerida) }}</span>
+          {% else %}
+            <span class="status off">Cualquiera</span>
+          {% endif %}
+        </td>
+        {% endif %}
+        <td>{{ row_actions(url_for('materias', editar=m.id), url_for('materia_eliminar', item_id=m.id), m.nombre) }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  {{ empty_state(
+       'Esta área no tiene materias',
+       'Asigná materias a ' ~ area.nombre ~ ' desde la pantalla de Materias.') }}
+  <div style="text-align:center; padding-bottom:1.5rem;">
+    <a href="{{ url_for('materias', nuevo=1) }}" class="btn btn-primary">Nueva materia</a>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}

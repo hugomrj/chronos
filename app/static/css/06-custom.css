@@ -1562,3 +1562,107 @@ a:hover { color: var(--acc-txt); }
   text-underline-offset: 2px;
 }
 .gen-error-help:hover { color: var(--text); }
+
+
+/* Secciones dentro del formulario de grado/curso */
+.sec-block { margin-top: 0.25rem; margin-bottom: 1.5rem; }
+.sec-head {
+  display: grid;
+  grid-template-columns: 5rem minmax(10rem, 1.5fr) minmax(8rem, 1fr) minmax(9rem, 1fr) auto;
+  gap: 0.5rem;
+  margin-bottom: 0.35rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--text-2);
+}
+.sec-head span:last-child { width: 2rem; }
+.sec-existing { margin-bottom: 0.75rem; font-size: 0.85rem; }
+.sec-existing > b { display: block; margin-bottom: 0.35rem; color: var(--text-2); }
+.sec-existing ul { list-style: none; margin: 0; padding: 0; }
+.sec-existing li {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 0.75rem; padding: 0.35rem 0; border-bottom: 1px solid var(--brd);
+}
+.sec-row {
+  display: grid;
+  grid-template-columns: 5rem minmax(10rem, 1.5fr) minmax(8rem, 1fr) minmax(9rem, 1fr) auto;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.sec-row .sec-aula { min-width: 8rem; }
+@media (max-width: 900px) {
+  .sec-head { display: none; }
+  .sec-row { grid-template-columns: 4rem 1fr 1fr; }
+  .sec-row .sec-plantilla, .sec-row .sec-aula { grid-column: span 1; }
+}
+
+
+/* Pestañas de sección del horario: visibles y fáciles de tocar.
+   Con muchas secciones se desplazan en una sola fila. */
+.sec-tabs {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 0.5rem;
+  margin-bottom: 0.9rem;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  padding-bottom: 0.35rem;
+  scrollbar-width: thin;
+  scroll-snap-type: x proximity;
+}
+.sec-tabs::-webkit-scrollbar { height: 6px; }
+.sec-tabs::-webkit-scrollbar-thumb {
+  background: var(--brd);
+  border-radius: 999px;
+}
+.sec-tab {
+  flex: 0 0 auto;
+  scroll-snap-align: start;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 0.95rem;
+  border: 1px solid var(--brd);
+  border-radius: 0.6rem;
+  background: var(--panel-2);
+  color: var(--text-2);
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-decoration: none;
+  transition: 0.15s;
+}
+.sec-tab:hover {
+  border-color: var(--acc);
+  color: var(--text);
+  background: color-mix(in srgb, var(--acc) 10%, var(--panel-2));
+}
+.sec-tab.on {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 20%, var(--panel-2));
+  color: var(--acc-txt);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--acc) 35%, transparent);
+}
+
+
+/* Estilo único para todos los enlaces dentro de tablas */
+.panel table a:not(.btn):not(.icon-btn) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  color: var(--acc-txt);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--acc) 55%, transparent);
+  text-underline-offset: 3px;
+}
+.panel table a:not(.btn):not(.icon-btn)::after {
+  content: '↗';
+  font-size: 0.85em;
+  opacity: 0.75;
+}
+.panel table a:not(.btn):not(.icon-btn):hover {
+  color: var(--text);
+  text-decoration-color: var(--acc);
+}

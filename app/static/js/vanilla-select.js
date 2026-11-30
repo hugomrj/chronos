@@ -17,6 +17,7 @@ class VanillaSelect {
         this.populateOptions();
         this.bindEvents();
         this.select.classList.add('vanilla-select-original');
+        this.select._vanilla = this;
     }
 
     createDOM() {
@@ -100,6 +101,24 @@ class VanillaSelect {
             this.optionsList.appendChild(li);
             this.options.push(li);
         });
+    }
+
+    // Reconstruye la lista a partir del <select> nativo (para filtros dinámicos).
+    refresh() {
+        const valueSpan = this.control.querySelector('.vs-value');
+        this.optionsList.innerHTML = '';
+        this.options = [];
+        this.populateOptions();
+
+        const sel = this.select.selectedOptions[0];
+        if (sel && sel.value) {
+            valueSpan.textContent = sel.textContent.trim();
+            valueSpan.classList.remove('vs-placeholder');
+        } else {
+            const primera = this.select.options[0];
+            if (primera) valueSpan.textContent = primera.textContent.trim();
+            valueSpan.classList.add('vs-placeholder');
+        }
     }
 
     bindEvents() {

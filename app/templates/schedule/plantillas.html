@@ -86,7 +86,7 @@
       {% for p in items %}
       <tr>
         <td>
-          <a href="{{ url_for('plantilla_detalle', plantilla_id=p.id) }}" style="color: var(--text); font-weight: 700;">
+          <a class="cell-link" href="{{ url_for('plantilla_detalle', plantilla_id=p.id) }}">
             {{ p.nombre }}
           </a>
         </td>

@@ -35,6 +35,7 @@ CREATE TABLE nivel (
   id         serial PRIMARY KEY,
   colegio_id int  NOT NULL REFERENCES colegio(id),
   nombre     text NOT NULL,                -- Inicial, Primaria, Secundaria
+  horas_semanales int CHECK (horas_semanales IS NULL OR horas_semanales >= 0),
   UNIQUE (colegio_id, nombre)
 );
 

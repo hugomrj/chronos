@@ -216,7 +216,7 @@
         <td><b>{{ m.nombre }}</b></td>
         <td>
           {% if m.area %}
-            <a href="{{ url_for('materias', area_id=m.area.id) }}"
+            <a class="cell-link" href="{{ url_for('area_materias', area_id=m.area.id) }}"
                title="Ver materias de {{ m.area.nombre }}">{{ m.area.nombre }}</a>
           {% else %}
             <span class="hint">Sin área</span>

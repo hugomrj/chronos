@@ -5,12 +5,13 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models import (
     AnioLectivo, AreaConocimiento, Aula, Colegio, Especialidad, Grado, Materia,
-    Nivel, Turno,
+    Nivel, PlanEstudio, PlanGrado, PlanMateria, PlantillaHorario,
+    Seccion, SeccionMateria, Turno,
 )
 from app.utils.helpers import (
     POR_PAGINA, TIPOS_AULA, TIPOS_AULA_LABEL, parse_date, parse_int,
 )
-from app.utils.colegio import colegio_actual
+from app.utils.colegio import anio_activo, colegio_actual
 
 
 
@@ -161,10 +162,13 @@ def register_academic_routes(app):
         item_id = request.form.get('id', type=int)
         item = db.session.get(Nivel, item_id) if item_id else None
         nombre = (request.form.get('nombre') or '').strip()
+        horas = parse_int(request.form.get('horas_semanales'))
 
         errors = []
         if not nombre:
             errors.append('El nombre del nivel es obligatorio.')
+        if horas is not None and horas < 0:
+            errors.append('La carga horaria semanal no puede ser negativa.')
         if errors:
             return render_template(
                 'academic/niveles.html', crumb='Niveles',
@@ -175,8 +179,10 @@ def register_academic_routes(app):
 
         if item:
             item.nombre = nombre
+            item.horas_semanales = horas
         else:
-            item = Nivel(colegio_id=colegio.id, nombre=nombre)
+            item = Nivel(colegio_id=colegio.id, nombre=nombre,
+                         horas_semanales=horas)
             db.session.add(item)
 
         try:
@@ -200,6 +206,36 @@ def register_academic_routes(app):
             flash('No se puede eliminar: el nivel tiene grados asociados.', 'error')
         return redirect(url_for('niveles'))
 
+    def _grados_ctx(colegio, edit=None, form=None, errors=None, nivel=None):
+        anio = anio_activo(colegio.id)
+        secciones = []
+        if anio and edit:
+            secciones = Seccion.query.filter_by(
+                anio_lectivo_id=anio.id, grado_id=edit.id
+            ).order_by(Seccion.nombre).all()
+        return dict(
+            crumb='Grados / Cursos',
+            items=Grado.query.join(Nivel).filter(Nivel.colegio_id == colegio.id)
+                             .order_by(Nivel.nombre, Grado.nombre).all(),
+            niveles=Nivel.query.filter_by(colegio_id=colegio.id)
+                               .order_by(Nivel.nombre).all(),
+            especialidades=Especialidad.query.filter_by(
+                colegio_id=colegio.id, activa=True
+            ).order_by(Especialidad.nombre).all(),
+            planes=PlanEstudio.query.filter_by(
+                colegio_id=colegio.id, activo=True
+            ).order_by(PlanEstudio.nombre).all(),
+            turnos=Turno.query.filter_by(colegio_id=colegio.id)
+                               .order_by(Turno.nombre).all(),
+            plantillas=PlantillaHorario.query.filter_by(colegio_id=colegio.id)
+                                             .order_by(PlantillaHorario.nombre).all(),
+            aulas=Aula.query.filter_by(colegio_id=colegio.id, activa=True)
+                             .order_by(Aula.nombre).all(),
+            anio=anio,
+            secciones_actuales=secciones,
+            edit=edit, form=form or {}, errors=errors or [], nivel=nivel,
+        )
+
     # ------------------------------------------------------------------
     # GRADOS
     # ------------------------------------------------------------------
@@ -221,16 +257,9 @@ def register_academic_routes(app):
         if nivel:
             consulta = consulta.filter(Grado.nivel_id == nivel.id)
 
-        return render_template(
-            'academic/grados.html', crumb='Grados / Cursos',
-            items=consulta.order_by(Nivel.nombre, Grado.nombre).all(),
-            niveles=Nivel.query.filter_by(colegio_id=colegio.id)
-                               .order_by(Nivel.nombre).all(),
-            especialidades=Especialidad.query.filter_by(
-                colegio_id=colegio.id, activa=True).order_by(Especialidad.nombre).all(),
-            nivel=nivel,
-            edit=_get(Grado), form={}, errors=[],
-        )
+        ctx = _grados_ctx(colegio, edit=_get(Grado), nivel=nivel)
+        ctx['items'] = consulta.order_by(Nivel.nombre, Grado.nombre).all()
+        return render_template('academic/grados.html', **ctx)
 
     @app.route('/grados/guardar', methods=['POST'])
     @login_required
@@ -277,15 +306,9 @@ def register_academic_routes(app):
 
         if errors:
             return render_template(
-                'academic/grados.html', crumb='Grados / Cursos',
-                items=Grado.query.join(Nivel).filter(Nivel.colegio_id == colegio.id)
-                                 .order_by(Nivel.nombre, Grado.nombre).all(),
-                niveles=Nivel.query.filter_by(colegio_id=colegio.id)
-                                   .order_by(Nivel.nombre).all(),
-                especialidades=Especialidad.query.filter_by(
-                    colegio_id=colegio.id, activa=True
-                ).order_by(Especialidad.nombre).all(),
-                edit=item, form=request.form, errors=errors,
+                'academic/grados.html',
+                **_grados_ctx(colegio, edit=item, form=request.form,
+                              errors=errors),
             )
 
         if item:
@@ -296,10 +319,100 @@ def register_academic_routes(app):
             item = Grado(nivel_id=nivel.id, nombre=nombre,
                          especialidad_id=especialidad.id if especialidad else None)
             db.session.add(item)
+        db.session.flush()
+
+        # Secciones nuevas del año activo, cargadas en el mismo formulario.
+        anio = anio_activo(colegio.id)
+        nombres = request.form.getlist('sec_nombre')
+        planes = request.form.getlist('sec_plan')
+        turnos = request.form.getlist('sec_turno')
+        plantillas = request.form.getlist('sec_plantilla')
+        aulas = request.form.getlist('sec_aula')
+        errores_sec = []
+        creadas = 0
+        planes_vinculados = set()
+        planes_usados = {}
+
+        if anio:
+            for i, sec_nombre in enumerate(nombres):
+                sec_nombre = (sec_nombre or '').strip()
+                if not sec_nombre:
+                    continue
+                def _val(lista):
+                    return parse_int(lista[i]) if i < len(lista) else None
+                plan = db.session.get(PlanEstudio, _val(planes)) if _val(planes) else None
+                turno = db.session.get(Turno, _val(turnos)) if _val(turnos) else None
+                plantilla = (db.session.get(PlantillaHorario, _val(plantillas))
+                             if _val(plantillas) else None)
+                aula = db.session.get(Aula, _val(aulas)) if _val(aulas) else None
+                if not plan or not turno or not plantilla:
+                    errores_sec.append(
+                        f'La sección {sec_nombre} necesita plan, turno y estructura.')
+                    continue
+                if plan.colegio_id != colegio.id or turno.colegio_id != colegio.id \
+                        or plantilla.colegio_id != colegio.id:
+                    errores_sec.append(f'La sección {sec_nombre} tiene datos de otro colegio.')
+                    continue
+                if plan.nivel_id != item.nivel_id:
+                    errores_sec.append(
+                        f'El plan de {sec_nombre} pertenece a otro nivel.')
+                    continue
+                if plantilla.turno_id != turno.id:
+                    errores_sec.append(
+                        f'La estructura de {sec_nombre} no pertenece al turno elegido.')
+                    continue
+                if Seccion.query.filter_by(
+                        anio_lectivo_id=anio.id, grado_id=item.id,
+                        turno_id=turno.id, nombre=sec_nombre,
+                        plan_id=plan.id).first():
+                    errores_sec.append(f'Ya existe la sección {sec_nombre} con ese plan y turno.')
+                    continue
+
+                # El plan debe incluir el curso; si no, se agrega.
+                if plan.id not in planes_vinculados:
+                    existe = PlanGrado.query.filter_by(
+                        plan_id=plan.id, grado_id=item.id).first()
+                    if not existe:
+                        db.session.add(PlanGrado(plan_id=plan.id,
+                                                 grado_id=item.id))
+                        db.session.flush()
+                    planes_vinculados.add(plan.id)
+
+                seccion = Seccion(
+                    anio_lectivo_id=anio.id, grado_id=item.id, plan_id=plan.id,
+                    especialidad_id=plan.especialidad_id, turno_id=turno.id,
+                    nombre=sec_nombre,
+                    aula_base_id=aula.id if aula and colegio.usa_aulas else None,
+                    plantilla_id=plantilla.id,
+                )
+                db.session.add(seccion)
+                db.session.flush()
+                materias_plan = PlanMateria.query.filter_by(
+                    plan_id=plan.id, grado_id=item.id).all()
+                planes_usados[plan.id] = (plan.nombre, len(materias_plan))
+                for gm in materias_plan:
+                    db.session.add(SeccionMateria(
+                        seccion_id=seccion.id, materia_id=gm.materia_id,
+                        horas_semanales=gm.horas_semanales,
+                        max_bloques_por_dia=gm.max_bloques_por_dia,
+                        requiere_bloque_doble=gm.requiere_bloque_doble,
+                    ))
+                creadas += 1
 
         try:
             db.session.commit()
-            flash('Grado guardado correctamente.', 'success')
+            if creadas:
+                flash(f'Curso guardado con {creadas} sección(es).', 'success')
+            else:
+                flash('Grado guardado correctamente.', 'success')
+            for err in errores_sec:
+                flash(err, 'warning')
+            for nombre_plan, cuantas in planes_usados.values():
+                if cuantas == 0:
+                    flash(
+                        f'El plan «{nombre_plan}» todavía no tiene materias para '
+                        f'este curso. Agregalas en Planes antes de generar horarios.',
+                        'warning')
         except IntegrityError:
             db.session.rollback()
             flash('Ya existe un curso con ese nombre, nivel y especialidad.',
@@ -514,6 +627,24 @@ def register_academic_routes(app):
                 colegio_id=colegio.id, activa=True).order_by(Especialidad.nombre).all(),
             tipos=TIPOS_AULA, tipos_label=TIPOS_AULA_LABEL,
             edit=edit, form={}, errors=[],
+        )
+
+    @app.route('/areas/<int:area_id>/materias')
+    @login_required
+    def area_materias(area_id):
+        """Materias de un área, en una pantalla propia."""
+        colegio = _colegio_o_none()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        area = db.session.get(AreaConocimiento, area_id)
+        if area is None or area.colegio_id != colegio.id:
+            abort(404)
+        items = Materia.query.filter_by(
+            colegio_id=colegio.id, area_id=area.id
+        ).join(Materia.nivel).order_by(Nivel.nombre, Materia.nombre).all()
+        return render_template(
+            'academic/area_materias.html', crumb=f'Materias · {area.nombre}',
+            area=area, items=items, tipos_label=TIPOS_AULA_LABEL,
         )
 
     @app.route('/materias/guardar', methods=['POST'])

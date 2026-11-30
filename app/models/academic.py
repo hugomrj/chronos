@@ -10,6 +10,7 @@ class Nivel(BaseModel):
 
     colegio_id = db.Column(db.Integer, db.ForeignKey('colegio.id'), nullable=False)
     nombre = db.Column(db.Text, nullable=False)
+    horas_semanales = db.Column(db.Integer)
 
     colegio = db.relationship('Colegio', back_populates='niveles')
     grados = db.relationship(

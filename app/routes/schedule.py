@@ -65,9 +65,11 @@ def register_schedule_routes(app):
         por_dia = {d: [] for d in DIAS_SEMANA}
         for b in bloques:
             por_dia.setdefault(b.dia_semana, []).append(b)
+        colegio = colegio_actual()
         return dict(
             crumb='Bloques',
             plantilla=plantilla,
+            minutos_hora_catedra=(colegio.minutos_hora_catedra if colegio else 40),
             por_dia=por_dia,
             dias=DIAS_SEMANA,
             edit_bloque=edit_bloque,
@@ -130,6 +132,24 @@ def register_schedule_routes(app):
             errors=errors or [],
         )
 
+    def _propagar_a_secciones(plan, grado, materia, horas, max_dia, doble):
+        """El plan es la fuente de verdad: actualiza las copias de las secciones."""
+        secciones = Seccion.query.filter_by(
+            plan_id=plan.id, grado_id=grado.id).all()
+        for seccion in secciones:
+            sm = SeccionMateria.query.filter_by(
+                seccion_id=seccion.id, materia_id=materia.id).first()
+            if sm is None:
+                db.session.add(SeccionMateria(
+                    seccion_id=seccion.id, materia_id=materia.id,
+                    horas_semanales=horas, max_bloques_por_dia=max_dia,
+                    requiere_bloque_doble=doble,
+                ))
+            else:
+                sm.horas_semanales = horas
+                sm.max_bloques_por_dia = max_dia
+                sm.requiere_bloque_doble = doble
+
     def _seccion_plan_ctx(seccion, edit=None, form=None, errors=None):
         items = SeccionMateria.query.filter_by(seccion_id=seccion.id) \
                                     .join(Materia).order_by(Materia.nombre).all()
@@ -144,6 +164,7 @@ def register_schedule_routes(app):
             gm_map=gm_map,
             total_horas=total,
             disponible=disponible,
+            meta_nivel=seccion.grado.nivel.horas_semanales,
             materias=[
                 m for m in Materia.query.filter_by(
                     colegio_id=seccion.anio_lectivo.colegio_id,
@@ -294,6 +315,15 @@ def register_schedule_routes(app):
             errors.append('Completá la hora de inicio y de fin.')
         elif fin <= inicio:
             errors.append('La hora de fin debe ser posterior a la de inicio.')
+        elif tipo == 'clase':
+            minutos_catedra = colegio.minutos_hora_catedra or 40
+            duracion = ((fin.hour * 60 + fin.minute)
+                        - (inicio.hour * 60 + inicio.minute))
+            if duracion % minutos_catedra != 0:
+                errors.append(
+                    f'La duración de una clase debe ser múltiplo de '
+                    f'{minutos_catedra} min (hora cátedra).'
+                )
         if tipo not in ('clase', 'receso'):
             errors.append('El tipo de bloque no es válido.')
 
@@ -499,10 +529,14 @@ def register_schedule_routes(app):
         edit.max_bloques_por_dia = max_dia
         edit.requiere_bloque_doble = doble
         edit.tipo_plan = tipo_plan
+        db.session.flush()
+
+        # El plan rige: se actualizan las secciones que lo usan.
+        _propagar_a_secciones(plan, grado, materia, horas, max_dia, doble)
 
         try:
             db.session.commit()
-            flash('Plan del grado actualizado.', 'success')
+            flash('Plan del grado actualizado y aplicado a sus secciones.', 'success')
         except IntegrityError:
             db.session.rollback()
             flash('No se pudo guardar el plan. Revisá la materia y las horas.', 'error')
@@ -524,8 +558,27 @@ def register_schedule_routes(app):
             abort(404)
 
         db.session.delete(item)
+
+        # Quitar también de las secciones que lo usan, salvo que ya tengan
+        # clases ubicadas (ahí hay que vaciar el horario primero).
+        con_celdas = 0
+        for seccion in Seccion.query.filter_by(
+                plan_id=plan.id, grado_id=grado.id).all():
+            sm = SeccionMateria.query.filter_by(
+                seccion_id=seccion.id, materia_id=materia_id).first()
+            if sm is None:
+                continue
+            if HorarioCelda.query.filter_by(seccion_materia_id=sm.id).first():
+                con_celdas += 1
+                continue
+            db.session.delete(sm)
+
         db.session.commit()
-        flash('Materia quitada del plan del grado.', 'success')
+        if con_celdas:
+            flash(f'Materia quitada del plan. {con_celdas} sección(es) la '
+                  f'conservan porque tienen clases ya ubicadas.', 'warning')
+        else:
+            flash('Materia quitada del plan del grado y de sus secciones.', 'success')
         return redirect(url_for('grado_plan', grado_id=grado.id, plan_id=plan.id))
 
     # ------------------------------------------------------------------

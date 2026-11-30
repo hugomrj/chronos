@@ -273,12 +273,19 @@
 {% endif %}
 
 {% if not (edit or form or request.args.get('nuevo')) %}
-{% call barra_filtro('profesores', filtro, {}, 'Buscar por nombre, CI, materia o especialidad...') %}
+{% call barra_filtro('profesores', filtro, {'materia_id': materia_filtro.id if materia_filtro else none}, 'Buscar por nombre, CI, materia o especialidad...') %}
   <a href="{{ url_for('profesores', nuevo=1) }}" class="btn btn-primary">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     Nuevo profesor
   </a>
 {% endcall %}
+
+{% if materia_filtro %}
+<div class="hint" style="margin-bottom:.6rem">
+  Profesores que dictan <b>{{ materia_filtro.nombre }}</b>.
+  <a href="{{ url_for('profesores') }}">Quitar filtro</a>
+</div>
+{% endif %}
 
 <section class="panel glass">
   <div class="panel-head">
@@ -310,7 +317,8 @@
           {% if p.materias %}
             <div class="pills">
               {% for m in p.materias %}
-              <span class="status">{{ m.nombre }}</span>
+              <a class="cell-link" href="{{ url_for('materia_profesores', materia_id=m.id) }}"
+                 title="Ver profesores de {{ m.nombre }}">{{ m.nombre }}</a>
               {% endfor %}
             </div>
           {% else %}
@@ -372,7 +380,7 @@
       {% endfor %}
     </tbody>
   </table>
-  {% if pagina %}{{ paginador(pagina, 'profesores', {}) }}{% endif %}
+  {% if pagina %}{{ paginador(pagina, 'profesores', {'q': filtro, 'materia_id': materia_filtro.id if materia_filtro else none}) }}{% endif %}
   {% else %}
   {{ empty_state('Sin resultados', 'No hay profesores que coincidan con la búsqueda.') if filtro else empty_state('Todavía no hay profesores', 'Cargá los docentes del colegio, sus materias y su carga horaria para poder asignarles clases.') }}
   {% endif %}
