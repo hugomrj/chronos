@@ -288,7 +288,7 @@ def seed():
             get_or_create(
                 PlanMateria, plan_id=plan_db.id, grado_id=grado.id,
                 materia_id=materia.id,
-                defaults={'horas_semanales': horas, 'max_bloques_por_dia': 1,
+                defaults={'horas_semanales': horas, 'max_bloques_por_dia': 2,
                           'requiere_bloque_doble': False},
             )
 

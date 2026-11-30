@@ -1549,3 +1549,16 @@ a:hover { color: var(--acc-txt); }
   padding: 0.35rem 0.6rem;
   font-size: 0.8125rem;
 }
+
+
+/* Enlace a la guía dentro de los avisos de generación */
+.gen-error-help {
+  display: inline-block;
+  margin-top: 0.55rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--acc-txt);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.gen-error-help:hover { color: var(--text); }

@@ -48,7 +48,7 @@
 {% if request.args.get('nuevo') or edit or form %}
 {% set v_materia = (form.get('materia_id') or '') if form else (edit.materia_id if edit else '') %}
 {% set v_horas = form.get('horas_semanales') or (edit.horas_semanales if edit else 4) %}
-{% set v_max = form.get('max_bloques_por_dia') or (edit.max_bloques_por_dia if edit else 1) %}
+{% set v_max = form.get('max_bloques_por_dia') or (edit.max_bloques_por_dia if edit else 2) %}
 {% set v_doble = form.get('requiere_bloque_doble') if form else (edit.requiere_bloque_doble if edit else false) %}
 {% set v_profesor = (form.get('profesor_id') or '') if form else (edit.profesor_id if edit else '') %}
 {% set v_fijado = form.get('profesor_fijado') if form else (edit.profesor_fijado if edit else false) %}

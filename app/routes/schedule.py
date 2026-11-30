@@ -437,7 +437,7 @@ def register_schedule_routes(app):
         materia_id = parse_int(request.form.get('materia_id'))
         original_id = parse_int(request.form.get('materia_original'))
         horas = parse_int(request.form.get('horas_semanales'))
-        max_dia = parse_int(request.form.get('max_bloques_por_dia'), 1) or 1
+        max_dia = parse_int(request.form.get('max_bloques_por_dia'), 2) or 2
         doble = request.form.get('requiere_bloque_doble') == 'on'
         tipo_plan = request.form.get('tipo_plan') or 'comun'
 
@@ -717,7 +717,7 @@ def register_schedule_routes(app):
             materia = edit.materia
 
         horas = parse_int(request.form.get('horas_semanales'))
-        max_dia = parse_int(request.form.get('max_bloques_por_dia'), 1) or 1
+        max_dia = parse_int(request.form.get('max_bloques_por_dia'), 2) or 2
         doble = request.form.get('requiere_bloque_doble') == 'on'
         profesor_id = parse_int(request.form.get('profesor_id'))
         profesor = db.session.get(Profesor, profesor_id) if profesor_id else None

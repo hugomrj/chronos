@@ -61,7 +61,7 @@
       <div class="field fw-1">
         <label for="max_bloques_por_dia">Máx. bloques por día</label>
         <input class="input" id="max_bloques_por_dia" name="max_bloques_por_dia" type="number" min="1"
-               value="{{ form.get('max_bloques_por_dia') or (edit.max_bloques_por_dia if edit else 1) }}" required>
+               value="{{ form.get('max_bloques_por_dia') or (edit.max_bloques_por_dia if edit else 2) }}" required>
       </div>
       <div class="field fw-1">
         <label for="tipo_plan">Tipo de plan</label>

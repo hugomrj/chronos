@@ -110,7 +110,8 @@
   <a href="#aulas">12. Aulas: con o sin uso</a>
   <a href="#reglas">13. Reglas</a>
   <a href="#flujo">14. El flujo completo</a>
-  <a href="#errores">15. Errores frecuentes</a>
+  <a href="#no-genera">15. Por qué no se genera el horario</a>
+  <a href="#errores">16. Errores frecuentes</a>
 </div>
 
 <h2 id="nivel">1. Nivel</h2>
@@ -330,7 +331,42 @@ El master decide en <b>Ajustes de instancia</b>.</p>
 08:10   Lengua       Matemática
 ...</code></pre>
 
-<h2 id="errores">15. Errores frecuentes</h2>
+<h2 id="no-genera">15. Por qué no se genera el horario</h2>
+<p>El motor no inventa datos: si algo no alcanza, lo dice antes de armar una
+grilla incompleta. Los tres motivos más comunes son estos.</p>
+
+<h3>Falta un profesor para una materia</h3>
+<pre><code>No hay profesor habilitado y disponible para Matemática en 1° A.</code></pre>
+<p>Ningún docente tiene esa materia habilitada. Esas horas quedan fuera del
+borrador (se generan las demás) y aparece el aviso amarillo.
+<b>Se resuelve</b> en Profesores, asignando la materia y la disponibilidad.</p>
+
+<h3>El profesor no tiene disponibilidad suficiente</h3>
+<pre><code>Informática en 1° A: pide 4 h. Hugo Romero tiene 9 bloque(s) disponibles
+(día: 2), pero el máximo por día del plan es 1, así que solo caben 1 h.</code></pre>
+<p>La disponibilidad no es “las horas que puede dar”, sino
+<b>las franjas en que puede estar en el colegio</b>. Si un profesor tiene
+cargado solo el martes, el resto de los días queda fuera: no se asume que
+puede en los días sin franja.</p>
+<p>La cuenta es:</p>
+<pre><code>bloques posibles en sus franjas
+  limitados por el máximo por día del plan
+  = horas que realmente caben</code></pre>
+<p>Ejemplo: 9 bloques el martes, máximo 1 por día → 1 hora. Si la materia
+pide 4, faltan 3.</p>
+<p><b>Se resuelve</b> de dos formas:</p>
+<ul>
+  <li>agregar más días u horas de disponibilidad al profesor, o</li>
+  <li>subir el <b>máximo por día</b> de esa materia en el plan
+      (por defecto 2).</li>
+</ul>
+
+<h3>El plan pide más horas que los bloques de la estructura</h3>
+<pre><code>1° A: el plan suma 40 horas pero la plantilla tiene 30 bloques de clase.</code></pre>
+<p>No entran. <b>Se resuelve</b> ampliando la estructura de horario o
+bajando horas del plan.</p>
+
+<h2 id="errores">16. Errores frecuentes</h2>
 
 <h3>“No tengo aulas disponibles del tipo requerido”</h3>
 <p>El colegio usa aulas y no hay ninguna cargada del tipo que pide la materia.

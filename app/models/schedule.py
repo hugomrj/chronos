@@ -43,8 +43,8 @@ class PlanMateria(db.Model):
     grado_id = db.Column(db.Integer, db.ForeignKey('grado.id'), primary_key=True)
     materia_id = db.Column(db.Integer, db.ForeignKey('materia.id'), primary_key=True)
     horas_semanales = db.Column(db.Integer, nullable=False)
-    max_bloques_por_dia = db.Column(db.Integer, nullable=False, default=1,
-                                    server_default='1')
+    max_bloques_por_dia = db.Column(db.Integer, nullable=False, default=2,
+                                    server_default='2')
     requiere_bloque_doble = db.Column(db.Boolean, nullable=False, default=False,
                                       server_default='false')
     tipo_plan = db.Column(db.Text, nullable=False, default='comun',
@@ -75,8 +75,8 @@ class SeccionMateria(BaseModel):
                            nullable=False)
     materia_id = db.Column(db.Integer, db.ForeignKey('materia.id'), nullable=False)
     horas_semanales = db.Column(db.Integer, nullable=False)
-    max_bloques_por_dia = db.Column(db.Integer, nullable=False, default=1,
-                                    server_default='1')
+    max_bloques_por_dia = db.Column(db.Integer, nullable=False, default=2,
+                                    server_default='2')
     requiere_bloque_doble = db.Column(db.Boolean, nullable=False, default=False,
                                       server_default='false')
     profesor_id = db.Column(db.Integer, db.ForeignKey('profesor.id'))

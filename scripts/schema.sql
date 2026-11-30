@@ -169,7 +169,7 @@ CREATE TABLE plan_materia (
   grado_id             int NOT NULL REFERENCES grado(id),
   materia_id           int NOT NULL REFERENCES materia(id),
   horas_semanales      int NOT NULL CHECK (horas_semanales > 0),
-  max_bloques_por_dia  int NOT NULL DEFAULT 1 CHECK (max_bloques_por_dia > 0),
+  max_bloques_por_dia  int NOT NULL DEFAULT 2 CHECK (max_bloques_por_dia > 0),
   requiere_bloque_doble boolean NOT NULL DEFAULT false,
   tipo_plan            text NOT NULL DEFAULT 'comun'
                        CHECK (tipo_plan IN ('comun','especifico','optativo')),
@@ -182,7 +182,7 @@ CREATE TABLE seccion_materia (
   seccion_id            int NOT NULL REFERENCES seccion(id) ON DELETE CASCADE,
   materia_id            int NOT NULL REFERENCES materia(id),
   horas_semanales       int NOT NULL CHECK (horas_semanales > 0),
-  max_bloques_por_dia   int NOT NULL DEFAULT 1 CHECK (max_bloques_por_dia > 0),
+  max_bloques_por_dia   int NOT NULL DEFAULT 2 CHECK (max_bloques_por_dia > 0),
   requiere_bloque_doble boolean NOT NULL DEFAULT false,
   profesor_id           int,               -- NULL = el sistema decide (FK abajo)
   profesor_fijado       boolean NOT NULL DEFAULT false,

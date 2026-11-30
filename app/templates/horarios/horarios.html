@@ -34,6 +34,9 @@
       {% for linea in resultado.detalle %}<li>{{ linea }}</li>{% endfor %}
     </ul>
     {% endif %}
+    <a class="gen-error-help" href="{{ url_for('conceptos') }}#no-genera">
+      ¿Por qué no se genera? Ver la guía
+    </a>
     {% if resultado.estadisticas %}
     <div class="hint" style="margin-top: 0.4rem;">
       Solver: {{ resultado.estadisticas.get('estado_solver') }}
@@ -53,6 +56,9 @@
     {% for advertencia in resultado.advertencias %}
     <div>{{ advertencia }}</div>
     {% endfor %}
+    <a class="gen-error-help" href="{{ url_for('conceptos') }}#no-genera">
+      Cómo completar estas horas
+    </a>
   </div>
 </div>
 {% endif %}

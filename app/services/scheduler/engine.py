@@ -310,6 +310,26 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                 f'{item.sm.materia.nombre} pide {item.horas} horas y solo hay '
                 f'{len(item.bloques)} bloques disponibles.'
             )
+
+        # Capacidad real según la disponibilidad del profesor y el máximo por día.
+        if item.profesor is not None:
+            por_dia = defaultdict(int)
+            for b in item.bloques:
+                if profesor_disponible(item.profesor, b):
+                    por_dia[b.dia_semana] += 1
+            tope = item.sm.max_bloques_por_dia or 2
+            capacidad = sum(min(tope, n) for n in por_dia.values())
+            if capacidad < item.horas:
+                dias = sorted(por_dia) or ['ninguno']
+                franjas = sum(por_dia.values())
+                detalle.append(
+                    f'{item.sm.materia.nombre} en {item.seccion.grado.nombre} '
+                    f'{item.seccion.nombre}: pide {item.horas} h. '
+                    f'{item.profesor.nombre} tiene {franjas} bloque(s) disponibles '
+                    f'(día(s): {", ".join(map(str, dias))}), pero el máximo por día '
+                    f'del plan es {tope}, así que solo caben {capacidad} h. '
+                    f'Subí el máximo por día de la materia o ampliá la disponibilidad.'
+                )
         if item.sm.requiere_bloque_doble:
             if item.horas % 2 != 0:
                 detalle.append(
