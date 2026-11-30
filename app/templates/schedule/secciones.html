@@ -34,7 +34,7 @@
 {% endif %}
 
 {% if anio and (edit or form or request.args.get('nuevo')) %}
-{% set v_grado = (form.get('grado_id') or '') if form else (edit.grado_id if edit else '') %}
+{% set v_grado = (form.get('grado_id') or '') if form else (edit.grado_id if edit else (request.args.get('grado_id') or '')) %}
 {% set v_plan = (form.get('plan_id') or '') if form else (edit.plan_id if edit else '') %}
 {% set v_turno = (form.get('turno_id') or '') if form else (edit.turno_id if edit else '') %}
 {% set v_plantilla = (form.get('plantilla_id') or '') if form else (edit.plantilla_id if edit else '') %}

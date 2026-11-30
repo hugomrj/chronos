@@ -370,6 +370,30 @@ def register_schedule_routes(app):
         return redirect(url_for('plantilla_detalle', plantilla_id=plantilla.id, dia=dia))
 
     # ------------------------------------------------------------------
+    # SECCIONES DE UN CURSO
+    # ------------------------------------------------------------------
+    @app.route('/grados/<int:grado_id>/secciones')
+    @login_required
+    def grado_secciones(grado_id):
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        grado = _grado(grado_id, colegio)
+
+        anio = anio_activo(colegio.id)
+        secciones = []
+        if anio:
+            secciones = Seccion.query.filter_by(
+                anio_lectivo_id=anio.id, grado_id=grado.id
+            ).order_by(Seccion.nombre).all()
+
+        return render_template(
+            'schedule/grado_secciones.html',
+            crumb=f'Secciones · {grado.nombre}',
+            grado=grado, anio=anio, secciones=secciones,
+        )
+
+    # ------------------------------------------------------------------
     # PLAN BASE POR GRADO
     # ------------------------------------------------------------------
     @app.route('/grados/<int:grado_id>/plan')

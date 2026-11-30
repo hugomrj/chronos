@@ -338,6 +338,10 @@ def register_plan_routes(app):
         if plan.colegio_id != colegio.id:
             abort(404)
         grados = sorted(plan.grados, key=lambda g: g.nombre)
+        # Con un solo curso no hay nada que elegir: directo a sus materias.
+        if len(grados) == 1:
+            return redirect(url_for('grado_plan', grado_id=grados[0].id,
+                                    plan_id=plan.id))
         datos = []
         for grado in grados:
             datos.append({

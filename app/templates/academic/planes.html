@@ -3,7 +3,7 @@
 {% block title %}Planes de estudio{% endblock %}
 
 {% block content %}
-{{ page_head('Planes de estudio', 'Un ciclo puede tener varios planes. Cada plan define las materias por curso y puede tener una especialidad.') }}
+{{ page_head('Planes de estudio', 'Materias y horas de cada curso. Puede tener una especialidad.') }}
 
 {% if edit or form or request.args.get('nuevo') %}
 {% set v_nivel = (form.get('nivel_id') or '') if form else (edit.nivel_id if edit else '') %}
@@ -28,14 +28,14 @@
                placeholder="Ej. E.E.B. 7°-9°">
       </div>
       <div class="field fw-1">
-        <label for="nivel_id">Ciclo educativo</label>
+        <label for="nivel_id">Nivel</label>
         <select class="input vanilla-select" id="nivel_id" name="nivel_id" required>
-          <option value="">Seleccioná un ciclo</option>
+          <option value="">Seleccioná un nivel</option>
           {% for n in niveles %}
           <option value="{{ n.id }}" {{ 'selected' if (v_nivel|string) == (n.id|string) }}>{{ n.nombre }}</option>
           {% endfor %}
         </select>
-        <div class="hint">Al elegir el ciclo, el curso se filtra solo.</div>
+        <div class="hint">Filtra los cursos disponibles.</div>
       </div>
       <div class="field fw-1">
         <label for="especialidad_id">Especialidad</label>
@@ -59,7 +59,7 @@
           {% endfor %}
         </select>
         <div class="hint">
-          El curso pasa a ser una tarjeta. Podés agregar más de uno al mismo plan.
+          Solo aparecen los cursos del nivel elegido. Cada curso pasa a ser una tarjeta.
         </div>
         <div id="pickerSel" class="picker-sel"></div>
       </div>
@@ -126,7 +126,7 @@
     });
   }
 
-  // Al elegir un ciclo, se ocultan los cursos de otros ciclos
+  // Al elegir un nivel, se ocultan los cursos de otros niveles
   // y se descartan las tarjetas que ya no corresponden.
   function filtrarPorNivel() {
     const nid = nivel ? nivel.value : '';
@@ -181,7 +181,7 @@
     <thead>
       <tr>
         <th>Plan</th>
-        <th class="c-state">Ciclo</th>
+        <th class="c-state">Nivel</th>
         <th class="c-state">Especialidad</th>
         <th>Cursos</th>
         <th class="c-state">Estado</th>
@@ -207,7 +207,13 @@
         </td>
         <td>
           <div class="actions-cell">
+            {% set cursos = p.grados|list %}
+            {% if cursos|length == 1 %}
+            <a href="{{ url_for('grado_plan', grado_id=cursos[0].id, plan_id=p.id) }}"
+               class="btn btn-ghost btn-sm">Materias</a>
+            {% else %}
             <a href="{{ url_for('plan_detalle', item_id=p.id) }}" class="btn btn-ghost btn-sm">Materias</a>
+            {% endif %}
             <a href="{{ url_for('planes', editar=p.id) }}" class="icon-btn" data-tip="Editar">{{ icon_editar() }}</a>
             <button type="button" class="icon-btn danger" data-tip="Eliminar"
                     data-del-url="{{ url_for('plan_eliminar', item_id=p.id) }}"

@@ -61,10 +61,26 @@ def _sanitizar(texto):
 
 
 
+def _secciones_permitidas(profesor, materia):
+    """Secciones habilitadas para el par (profesor, materia).
+
+    Devuelve None cuando no hay restricción (puede dictar en cualquier sección).
+    """
+    filas = getattr(profesor, 'materia_secciones', None) or []
+    ids = {f.seccion_id for f in filas if f.materia_id == materia.id}
+    return ids or None
+
+
 def _profesor_habilitado(profesor, seccion, materia):
-    """Materia habilitada y, si es técnica, especialidad compatible."""
+    """Materia habilitada, especialidad compatible y sección permitida."""
     if materia not in profesor.materias:
         return False
+
+    # Restricción opcional por par (profesor, materia).
+    permitidas = _secciones_permitidas(profesor, materia)
+    if permitidas is not None and seccion.id not in permitidas:
+        return False
+
     if not materia.especialidades:
         return True
     if not seccion.especialidad:
@@ -165,6 +181,7 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
     carga = defaultdict(int)
     sin_profesor = []
     habitaciones_faltantes = []
+    sin_docente = []          # ítems que se dejarán fuera del horario
 
     for item in items:
         sm = item.sm
@@ -182,6 +199,7 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'{prof.nombre} no está habilitado para {sm.materia.nombre} '
                     f'en {item.seccion.grado.nombre} {item.seccion.nombre}.'
                 )
+                sin_docente.append(item)
                 continue
             item.profesor = prof
             disponibles = sum(1 for b in item.bloques if profesor_disponible(prof, b))
@@ -190,6 +208,9 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'{prof.nombre} no tiene disponibilidad para '
                     f'{sm.materia.nombre} en {item.seccion.grado.nombre} {item.seccion.nombre}.'
                 )
+                sin_docente.append(item)
+                item.profesor = None
+                continue
         elif sm.profesor_id:
             prof = next((p for p in profesores if p.id == sm.profesor_id), None)
             if prof is None or not prof.activo:
@@ -197,12 +218,14 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'{sm.materia.nombre} en {item.seccion.grado.nombre} {item.seccion.nombre}:'
                     f' el profesor asignado no está activo.'
                 )
+                sin_docente.append(item)
                 continue
             if not _profesor_habilitado(prof, item.seccion, sm.materia):
                 sin_profesor.append(
                     f'{prof.nombre} no está habilitado para {sm.materia.nombre} '
                     f'en {item.seccion.grado.nombre} {item.seccion.nombre}.'
                 )
+                sin_docente.append(item)
                 continue
             item.profesor = prof
             disponibles = sum(1 for b in item.bloques if profesor_disponible(prof, b))
@@ -211,6 +234,8 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'{prof.nombre} no tiene disponibilidad para '
                     f'{sm.materia.nombre} en {item.seccion.grado.nombre} {item.seccion.nombre}.'
                 )
+                sin_docente.append(item)
+                item.profesor = None
                 continue
         else:
             candidatos = [
@@ -224,6 +249,7 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'No hay profesor habilitado y disponible para '
                     f'{sm.materia.nombre} en {item.seccion.grado.nombre} {item.seccion.nombre}.'
                 )
+                sin_docente.append(item)
                 continue
 
             con_capacidad = [
@@ -243,14 +269,27 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
 
             item.profesor = min(pool, key=_score)
 
-        carga[item.profesor.id] += item.horas
+        if item.profesor is not None:
+            carga[item.profesor.id] += item.horas
 
-    detalle.extend(sin_profesor)
     detalle.extend(habitaciones_faltantes)
-    if detalle:
+    if habitaciones_faltantes:
         return ResultadoGeneracion(
             False, 'validacion', 'No se puede armar el horario con los datos actuales.',
             detalle=detalle, advertencias=advertencias,
+        )
+
+    # Materias sin profesor: se generan las demás y se avisa.
+    if sin_docente:
+        afuera = {id(it) for it in sin_docente}
+        items = [it for it in items if id(it) not in afuera]
+        advertencias.extend(sin_profesor)
+
+    if not items:
+        return ResultadoGeneracion(
+            False, 'sin_docentes',
+            'Ninguna materia pudo asignarse: no hay profesores habilitados.',
+            detalle=sin_profesor, advertencias=advertencias,
         )
 
     # ------------------------------------------------------------------

@@ -99,7 +99,6 @@ CREATE TABLE materia (
   nivel_id            int  NOT NULL REFERENCES nivel(id),
   area_id             int  NOT NULL,
   nombre              text NOT NULL,
-  horas_semanales     int  NOT NULL DEFAULT 6 CHECK (horas_semanales >= 0),
   tipo_aula_requerida text CHECK (tipo_aula_requerida IN
                         ('regular','laboratorio','informatica','gimnasio','otro')),
   UNIQUE (colegio_id, nivel_id, nombre, area_id)
@@ -213,6 +212,15 @@ CREATE TABLE profesor_materia (
   profesor_id int NOT NULL REFERENCES profesor(id) ON DELETE CASCADE,
   materia_id  int NOT NULL REFERENCES materia(id),
   PRIMARY KEY (profesor_id, materia_id)
+);
+
+-- Restricción opcional: para (profesor, materia) solo en ciertas secciones.
+-- Sin filas para ese par, el profesor puede dictar esa materia en cualquier sección.
+CREATE TABLE profesor_materia_seccion (
+  profesor_id int NOT NULL REFERENCES profesor(id) ON DELETE CASCADE,
+  materia_id  int NOT NULL REFERENCES materia(id) ON DELETE CASCADE,
+  seccion_id  int NOT NULL REFERENCES seccion(id) ON DELETE CASCADE,
+  PRIMARY KEY (profesor_id, materia_id, seccion_id)
 );
 
 CREATE TABLE profesor_especialidad (

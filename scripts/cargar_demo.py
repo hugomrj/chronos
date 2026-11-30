@@ -362,14 +362,13 @@ def crear_estructura(colegio):
     db.session.flush()
 
     materias = {}
-    for nombre, area_nombre, nivel_nombre, horas, tipo in MATERIAS:
+    for nombre, area_nombre, nivel_nombre, _horas, tipo in MATERIAS:
         nivel = nivel_tercero if nivel_nombre == 'E.E.B.' else nivel_medio
         materia = Materia(
             colegio_id=colegio.id,
             nivel_id=nivel.id,
             nombre=nombre,
             area_id=areas[area_nombre].id,
-            horas_semanales=horas,
             tipo_aula_requerida=tipo,
         )
         db.session.add(materia)

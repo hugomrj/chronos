@@ -23,7 +23,6 @@
 {% set v_tipo = (form.get('tipo_aula_requerida') if form else (edit.tipo_aula_requerida if edit else '')) or '' %}
 {% set v_area = (form.get('area_id') if form else (edit.area_id if edit else '')) or '' %}
 {% set v_nivel = (form.get('nivel_id') if form else (edit.nivel_id if edit else '')) or '' %}
-{% set v_horas = (form.get('horas_semanales') if form else (edit.horas_semanales if edit and edit.horas_semanales is not none else 6)) %}
 {% set seleccionadas = (form.getlist('especialidades') if form else (edit.especialidades|map(attribute='id')|list if edit else [])) %}
 {% set seleccionadas_str = seleccionadas|map('string')|list %}
 <section class="panel glass" style="margin-bottom: 1rem;">
@@ -63,11 +62,6 @@
           {% endfor %}
         </select>
       </div>
-      <div class="field fw-1 materia-field">
-        <label for="horas_semanales">Horas</label>
-        <input class="input" id="horas_semanales" name="horas_semanales" type="number" min="0"
-               value="{{ v_horas }}" placeholder="Ej. 6" required>
-      </div>
       <div class="field fw-full">
         <label for="esp_pick">Especialidades <span class="opt">(vacío = común)</span></label>
         <select class="input vanilla-select" id="esp_pick" name="especialidad_pick">
@@ -94,7 +88,7 @@
       <div class="field fw-full">
         <div class="hint">
           Materia <b>sin especialidad</b> = común a todos los planes.
-          Las horas son el valor por defecto al agregarla al plan de un curso.
+          Las horas semanales se definen en el plan de cada curso.
         </div>
       </div>
     </div>
@@ -210,7 +204,6 @@
         <th style="width: 26%;">Áreas</th>
         <th class="c-state">Nivel</th>
         <th class="c-state">Especialidad</th>
-        <th class="c-state">Horas</th>
         {% if not colegio_actual or colegio_actual.usa_aulas %}
         <th class="c-state">Aula requerida</th>
         {% endif %}
@@ -241,7 +234,6 @@
             <span class="status off">Común</span>
           {% endif %}
         </td>
-        <td class="c-state">{{ m.horas_semanales }} h</td>
         {% if not colegio_actual or colegio_actual.usa_aulas %}
         <td class="c-state">
           {% if m.tipo_aula_requerida %}

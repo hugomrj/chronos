@@ -32,8 +32,8 @@ from app.models import (
     AnioLectivo, Bloque, Colegio, Especialidad, Grado, HorarioCelda,
     HorarioVersion, Materia, MateriaEspecialidad, Nivel, PlanEstudio,
     PlanGrado, PlanMateria, PlantillaHorario, Profesor, ProfesorDisponibilidad,
-    ProfesorEspecialidad, ProfesorMateria, Regla, Seccion, SeccionMateria,
-    Turno, Usuario, Aula, AreaConocimiento,
+    ProfesorEspecialidad, ProfesorMateria, ProfesorMateriaSeccion, Regla,
+    Seccion, SeccionMateria, Turno, Usuario, Aula, AreaConocimiento,
 )
 
 # ---------------------------------------------------------------------
@@ -101,6 +101,24 @@ ESTRUCTURA = {
     'dias': [1, 2, 3, 4, 5],
 }
 
+# Aulas: las que usa el colegio.
+AULAS = [
+    ('Aula 1', 'regular', 35),
+]
+
+# Profesor de ejemplo: disponible SOLO los martes.
+# La disponibilidad es independiente de las materias.
+PROFESORES = [
+    {
+        'nombre': 'Profesor Martes',
+        'documento': '9000001',
+        'horas_max_semana': 20,
+        'dias': [2],              # 2 = martes
+        'desde': '07:30',
+        'hasta': '15:00',
+    },
+]
+
 # Áreas de conocimiento: agrupan materias por campo del saber.
 AREAS = [
     'Lengua y Literatura',
@@ -132,6 +150,7 @@ def limpiar_datos():
         PlanMateria, PlanGrado,
         Grado, PlanEstudio, Especialidad,
         Regla,
+        ProfesorMateriaSeccion,
         ProfesorEspecialidad, ProfesorDisponibilidad, ProfesorMateria,
         Bloque, PlantillaHorario, Profesor, Aula,
         MateriaEspecialidad, Materia, AreaConocimiento,
@@ -143,7 +162,11 @@ def limpiar_datos():
 
 
 def obtener_colegio():
-    """Colegio de la instancia (o el primero de la base)."""
+    """Colegio de la instancia (o el primero de la base).
+
+    Deja el colegio con `usa_aulas = True` para que la base básica llegue
+    siempre con las aulas habilitadas.
+    """
     usuario = Usuario.query.order_by(Usuario.id).first()
     colegio = usuario.colegio if usuario and usuario.colegio else None
     if colegio is None:
@@ -152,6 +175,11 @@ def obtener_colegio():
         colegio = Colegio(nombre='Colegio Demo')
         db.session.add(colegio)
         db.session.flush()
+
+    if colegio.usa_aulas is not True:
+        colegio.usa_aulas = True
+        db.session.flush()
+        print('  · Uso de aulas activado')
     return colegio
 
 
@@ -267,7 +295,7 @@ def crear_areas(colegio):
 
 def crear_materias(colegio, areas, niveles):
     materias = {}
-    for nombre, area_nombre, nivel_nombre, horas in MATERIAS:
+    for nombre, area_nombre, nivel_nombre, _horas in MATERIAS:
         area = areas[area_nombre]
         nivel = niveles[nivel_nombre]
         materia = Materia.query.filter_by(
@@ -276,7 +304,7 @@ def crear_materias(colegio, areas, niveles):
         if materia is None:
             materia = Materia(
                 colegio_id=colegio.id, nivel_id=nivel.id,
-                area_id=area.id, nombre=nombre, horas_semanales=horas,
+                area_id=area.id, nombre=nombre,
             )
             db.session.add(materia)
             db.session.flush()
@@ -285,6 +313,55 @@ def crear_materias(colegio, areas, niveles):
             print(f"  · Materia {nombre} ({nivel_nombre}) ya existe")
         materias[(nombre, nivel_nombre)] = materia
     return materias
+
+
+def crear_aulas(colegio):
+    aulas = {}
+    for nombre, tipo, capacidad in AULAS:
+        aula = Aula.query.filter_by(
+            colegio_id=colegio.id, nombre=nombre).first()
+        if aula is None:
+            aula = Aula(colegio_id=colegio.id, nombre=nombre, tipo=tipo,
+                        capacidad=capacidad, activa=True)
+            db.session.add(aula)
+            db.session.flush()
+            print(f"  + Aula {nombre} ({tipo})")
+        else:
+            print(f"  · Aula {nombre} ya existe")
+        aulas[nombre] = aula
+    return aulas
+
+
+def crear_profesores(colegio):
+    profesores = {}
+    for datos in PROFESORES:
+        profe = Profesor.query.filter_by(
+            colegio_id=colegio.id, documento=datos['documento']).first()
+        if profe is None:
+            profe = Profesor(
+                colegio_id=colegio.id, nombre=datos['nombre'],
+                documento=datos['documento'],
+                horas_max_semana=datos['horas_max_semana'], activo=True,
+            )
+            db.session.add(profe)
+            db.session.flush()
+            print(f"  + Profesor {profe.nombre}")
+        else:
+            print(f"  · Profesor {profe.nombre} ya existe")
+
+        if not profe.disponibilidad:
+            for dia in datos['dias']:
+                db.session.add(ProfesorDisponibilidad(
+                    profesor_id=profe.id, dia_semana=dia,
+                    hora_desde=time.fromisoformat(datos['desde']),
+                    hora_hasta=time.fromisoformat(datos['hasta']),
+                    tipo='disponible',
+                ))
+            nombres = {2: 'martes'}
+            print(f"    · disponible {', '.join(nombres.get(d, str(d)) for d in datos['dias'])}")
+        profesores[datos['documento']] = profe
+    db.session.flush()
+    return profesores
 
 
 def crear_planes(colegio, niveles, materias):
@@ -380,6 +457,10 @@ def resumen(colegio):
     print('  Áreas:', [a.nombre for a in
                        AreaConocimiento.query.filter_by(
                            colegio_id=colegio.id).all()])
+    print('  Aulas:', [a.nombre for a in
+                       Aula.query.filter_by(colegio_id=colegio.id).all()])
+    print('  Profesores:', [p.nombre for p in
+                           Profesor.query.filter_by(colegio_id=colegio.id).all()])
     print('  Planes:', [p.nombre for p in
                        PlanEstudio.query.filter_by(colegio_id=colegio.id).all()])
     print('  Estructura de horario:', [f'{p.nombre} ({len(p.bloques)} bloques)'
@@ -421,6 +502,8 @@ def main():
         areas = crear_areas(colegio)
         materias = crear_materias(colegio, areas, niveles)
         crear_planes(colegio, niveles, materias)
+        crear_profesores(colegio)
+        crear_aulas(colegio)
         crear_estructura_horario(colegio, turnos)
         db.session.commit()
         resumen(colegio)

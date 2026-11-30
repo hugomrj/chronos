@@ -101,7 +101,22 @@
         <div class="hint">Un profesor puede tener varias especialidades.</div>
         <div id="espSel" class="picker-sel"></div>
       </div>
+
+      {% if secciones %}
+      <div class="field fw-full">
+        <label>Secciones permitidas <span class="opt">(opcional)</span></label>
+        <div class="hint" style="margin-bottom:.5rem">
+          Por defecto puede dictar en todas. Si marcás secciones para una materia,
+          el motor solo lo asignará ahí.
+        </div>
+        <div id="secPorMateria" class="sec-por-materia"></div>
+      </div>
+      {% endif %}
     </div>
+
+    <script>
+    window.MATERIA_NOMBRES = {{ materia_nombres|tojson }};
+    </script>
 
     <script>
     (function () {
@@ -195,6 +210,52 @@
 
       montarPicker('mat_pick', 'matSel', 'materias',
         {{ seleccionadas|list|tojson }}, true);
+
+      // ── secciones permitidas por materia ──
+      (function () {
+        const cont = document.getElementById('secPorMateria');
+        if (!cont) return;
+
+        const seccionIds = {{ secciones|map(attribute='id')|list|tojson }};
+        const etiquetas = {{ secciones_etiquetas|tojson }};
+        const restricciones = {{ restricciones|map('list')|list|tojson }};
+
+        function dibujar() {
+          const materias = Array.from(document.querySelectorAll('input[name="materias"]'))
+            .map(i => i.value);
+          cont.innerHTML = '';
+          if (!materias.length) {
+            cont.innerHTML = '<div class="hint">Elegí materias para configurar sus secciones.</div>';
+            return;
+          }
+          materias.forEach(mid => {
+            const bloque = document.createElement('div');
+            bloque.className = 'sec-materia';
+            const titulo = document.createElement('b');
+            titulo.textContent = (window.MATERIA_NOMBRES || {})[mid] || ('Materia ' + mid);
+            bloque.appendChild(titulo);
+
+            const fila = document.createElement('div');
+            fila.className = 'sec-chips';
+            seccionIds.forEach((sid, i) => {
+              const par = mid + '-' + sid;
+              const marcado = restricciones.some(r => r[0] == mid && r[1] == sid);
+              const label = document.createElement('label');
+              label.className = 'check-item';
+              label.innerHTML = '<input type="checkbox" name="materia_seccion" value="' + par + '"'
+                + (marcado ? ' checked' : '') + '><span>' + etiquetas[i] + '</span>';
+              fila.appendChild(label);
+            });
+            bloque.appendChild(fila);
+            cont.appendChild(bloque);
+          });
+        }
+
+        document.addEventListener('change', e => {
+          if (e.target.name === 'materias') dibujar();
+        });
+        dibujar();
+      })();
       montarPicker('esp_pick', 'espSel', 'especialidades',
         {{ (especialidades_sel|map(attribute='id')|list)|tojson }}, false);
     })();

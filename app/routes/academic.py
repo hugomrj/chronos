@@ -536,7 +536,6 @@ def register_academic_routes(app):
         nivel = db.session.get(Nivel, nivel_id) if nivel_id else None
         if nivel and nivel.colegio_id != colegio.id:
             nivel = None
-        horas = parse_int(request.form.get('horas_semanales'))
         especialidad_ids = [int(x) for x in request.form.getlist('especialidades')
                             if x.isdigit()]
         especialidades = Especialidad.query.filter(
@@ -551,8 +550,6 @@ def register_academic_routes(app):
             errors.append('Seleccioná un área válida.')
         if not nivel:
             errors.append('Seleccioná un nivel válido.')
-        if horas is None or horas < 0:
-            errors.append('Las horas semanales deben ser iguales o mayores a cero.')
         if nivel and any(e.nivel_id != nivel.id for e in especialidades):
             errors.append('Alguna especialidad no pertenece al nivel de la materia.')
         if tipo_aula and tipo_aula not in TIPOS_AULA:
@@ -586,11 +583,9 @@ def register_academic_routes(app):
             item.tipo_aula_requerida = tipo_aula
             item.area_id = area.id
             item.nivel_id = nivel.id
-            item.horas_semanales = horas
         else:
             item = Materia(colegio_id=colegio.id, nombre=nombre,
                            area_id=area.id, nivel_id=nivel.id,
-                           horas_semanales=horas,
                            tipo_aula_requerida=tipo_aula)
             db.session.add(item)
         item.especialidades = especialidades

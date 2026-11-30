@@ -5,8 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models import (
     Especialidad, Materia, Profesor, ProfesorDisponibilidad, ProfesorHorasAnio,
-    Seccion,
-    SeccionMateria,
+    ProfesorMateriaSeccion, Seccion, SeccionMateria,
 )
 from app.utils.helpers import (
     DIAS_SEMANA, POR_PAGINA, parse_int, parse_time,
@@ -34,6 +33,13 @@ def register_teachers_routes(app):
             per_page=POR_PAGINA, error_out=False)
 
     def _ctx_profesores(colegio, edit=None, form=None, errors=None, seleccionadas=None):
+        anio = anio_activo(colegio.id)
+        secciones_anio = []
+        if anio:
+            secciones_anio = Seccion.query.filter_by(anio_lectivo_id=anio.id) \
+                                          .join(Seccion.grado) \
+                                          .order_by(Seccion.grado_id, Seccion.nombre).all()
+
         materias = Materia.query.filter_by(colegio_id=colegio.id) \
                                  .join(Materia.nivel) \
                                  .order_by(Materia.nivel_id, Materia.nombre).all()
@@ -51,6 +57,14 @@ def register_teachers_routes(app):
                 colegio_id=colegio.id, activa=True
             ).order_by(Especialidad.nombre).all(),
             especialidades_sel=(set(edit.especialidades) if edit else set()),
+            materia_nombres={str(m.id): m.nombre for m in materias},
+            secciones_etiquetas=[
+                f'{sec.grado.nombre} {sec.nombre}' for sec in secciones_anio
+            ],
+            secciones=secciones_anio,
+            restricciones=({
+                (f.materia_id, f.seccion_id) for f in edit.materia_secciones
+            } if edit else set()),
             edit=edit,
             form=form or {},
             errors=errors or [],
@@ -146,6 +160,8 @@ def register_teachers_routes(app):
                 Especialidad.colegio_id == colegio.id,
             ).all()
 
+        anio_actual = anio_activo(colegio.id)
+
         materias_ids = request.form.getlist('materias')
         materias = []
         if materias_ids:
@@ -154,6 +170,16 @@ def register_teachers_routes(app):
                 Materia.colegio_id == colegio.id,
             ).all()
 
+        # Restricción por par (materia, sección): solo si el profesor la tiene marcada.
+        secciones_por_materia = {}
+        for valor in request.form.getlist('materia_seccion'):
+            if '-' not in valor:
+                continue
+            mid, sid = valor.split('-', 1)
+            if mid.isdigit() and sid.isdigit():
+                secciones_por_materia.setdefault(int(mid), set()).add(int(sid))
+        # Sin filas = puede en todas las secciones. Con filas = solo en esas.
+        # Si no marcó ninguna para una materia, no hay restricción.
         errors = []
         if not nombre:
             errors.append('El nombre del profesor es obligatorio.')
@@ -186,6 +212,21 @@ def register_teachers_routes(app):
         item.activo = activo
         item.materias = materias
         item.especialidades = especialidades
+
+        # Secciones permitidas por materia (vacío = todas).
+        deseadas = {
+            (mid, sid) for mid, sids in secciones_por_materia.items()
+            for sid in sids
+        }
+        actuales = {(f.materia_id, f.seccion_id) for f in item.materia_secciones}
+        for par in actuales - deseadas:
+            fila = ProfesorMateriaSeccion.query.filter_by(
+                profesor_id=item.id, materia_id=par[0], seccion_id=par[1]).first()
+            if fila is not None:
+                db.session.delete(fila)
+        for par in deseadas - actuales:
+            db.session.add(ProfesorMateriaSeccion(
+                profesor_id=item.id, materia_id=par[0], seccion_id=par[1]))
 
         anio = anio_activo(colegio.id)
         if anio and h_max is not None:

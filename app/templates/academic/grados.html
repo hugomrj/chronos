@@ -3,7 +3,7 @@
 {% block title %}Grados / Cursos{% endblock %}
 
 {% block content %}
-{{ page_head('Grados / Cursos', 'Cursos que pertenecen a cada nivel: grado en primaria, curso en media.') }}
+{{ page_head('Grados / Cursos', 'Grados y cursos de cada nivel.') }}
 
 {% if nivel is defined and nivel %}
 <section class="panel glass" style="margin-bottom: 1rem;">
@@ -27,11 +27,11 @@
     {{ form_errors(errors) }}
     {% if edit %}<input type="hidden" name="id" value="{{ edit.id }}">{% endif %}
     <div class="form-grid">
-      <div class="field fw-full">
+      <div class="field fw-2">
         <label for="nombre">Nombre del grado / curso</label>
         <input class="input" id="nombre" name="nombre" type="text"
                value="{{ form.get('nombre') or (edit.nombre if edit else '') }}"
-               placeholder="Ej. 1er grado" required autofocus>
+               placeholder="Ej. 1er grado" maxlength="40" required autofocus>
       </div>
       <div class="field fw-2">
         <label for="nivel_id">Nivel</label>
@@ -97,7 +97,7 @@
         </td>
         <td>
           <div class="actions-cell">
-            <a href="{{ url_for('planes') }}" class="btn btn-ghost btn-sm">Planes</a>
+            <a href="{{ url_for('grado_secciones', grado_id=g.id) }}" class="btn btn-ghost btn-sm">Secciones</a>
             <a href="{{ url_for('grados', editar=g.id) }}" class="icon-btn" data-tip="Editar">{{ icon_editar() }}</a>
             <button type="button" class="icon-btn danger" data-tip="Eliminar"
                     data-del-url="{{ url_for('grado_eliminar', item_id=g.id) }}"

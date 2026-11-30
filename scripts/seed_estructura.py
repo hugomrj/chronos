@@ -209,8 +209,7 @@ def seed():
             Materia, colegio_id=colegio.id, nombre=nombre,
             defaults={'tipo_aula_requerida': tipo_aula,
                       'area_id': area_general.id,
-                      'nivel_id': nivel_base.id,
-                      'horas_semanales': 4},
+                      'nivel_id': nivel_base.id},
         )
 
     materias_por_nombre = {

@@ -6,7 +6,7 @@ from app.models.academic import (
 )
 from app.models.teachers import (
     Profesor, ProfesorHorasAnio, ProfesorMateria, ProfesorEspecialidad,
-    ProfesorDisponibilidad,
+    ProfesorMateriaSeccion, ProfesorDisponibilidad,
 )
 from app.models.schedule import Seccion, PlanMateria, SeccionMateria
 from app.models.results import HorarioVersion, HorarioCelda
@@ -18,6 +18,7 @@ __all__ = [
     'PlanEstudio', 'PlanGrado', 'MateriaEspecialidad', 'AreaConocimiento',
     'Especialidad',
     'Profesor', 'ProfesorHorasAnio', 'ProfesorMateria', 'ProfesorEspecialidad',
+    'ProfesorMateriaSeccion',
     'ProfesorDisponibilidad',
     'Seccion', 'PlanMateria', 'SeccionMateria',
     'HorarioVersion', 'HorarioCelda', 'Regla',

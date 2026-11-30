@@ -186,8 +186,6 @@ class Materia(BaseModel):
     area_id = db.Column(db.Integer, db.ForeignKey('area_conocimiento.id'),
                         nullable=False)
     nombre = db.Column(db.Text, nullable=False)
-    horas_semanales = db.Column(db.Integer, nullable=False, default=6,
-                                server_default='6')
     tipo_aula_requerida = db.Column(db.Text)
 
     colegio = db.relationship('Colegio', back_populates='materias')

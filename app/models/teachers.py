@@ -31,6 +31,11 @@ class Profesor(BaseModel):
         'ProfesorHorasAnio', back_populates='profesor',
         cascade='all, delete-orphan'
     )
+    # Secciones permitidas por materia (vacío = todas).
+    materia_secciones = db.relationship(
+        'ProfesorMateriaSeccion', backref='profesor',
+        cascade='all, delete-orphan', lazy='selectin'
+    )
 
     def __repr__(self):
         return f'<Profesor {self.nombre}>'
@@ -60,6 +65,28 @@ class ProfesorMateria(db.Model):
     profesor_id = db.Column(db.Integer, db.ForeignKey('profesor.id', ondelete='CASCADE'),
                             primary_key=True)
     materia_id = db.Column(db.Integer, db.ForeignKey('materia.id'), primary_key=True)
+
+
+class ProfesorMateriaSeccion(db.Model):
+    """Secciones permitidas para un par (profesor, materia).
+
+    Sin filas para ese par, el profesor puede dictar la materia en cualquier
+    sección. Con filas, solo en las listadas.
+    """
+    __tablename__ = 'profesor_materia_seccion'
+
+    profesor_id = db.Column(db.Integer,
+                            db.ForeignKey('profesor.id', ondelete='CASCADE'),
+                            primary_key=True)
+    materia_id = db.Column(db.Integer,
+                           db.ForeignKey('materia.id', ondelete='CASCADE'),
+                           primary_key=True)
+    seccion_id = db.Column(db.Integer,
+                           db.ForeignKey('seccion.id', ondelete='CASCADE'),
+                           primary_key=True)
+
+    materia = db.relationship('Materia')
+    seccion = db.relationship('Seccion')
 
 
 class ProfesorEspecialidad(db.Model):
