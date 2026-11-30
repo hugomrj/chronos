@@ -132,7 +132,6 @@
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m6 9 6 6 6-6"/></svg>
       </button>
       <div class="sub"><div class="sub-inner">
-        <a href="/reportes" class="sub-item {{ 'active' if request.path == '/reportes' }}"><span>Resumen</span></a>
         <a href="/reportes/cobertura" class="sub-item {{ 'active' if request.path.startswith('/reportes/cobertura') }}"><span>Cobertura</span></a>
         <a href="/reportes/distribucion" class="sub-item {{ 'active' if request.path.startswith('/reportes/distribucion') }}"><span>Distribución</span></a>
         <a href="/horarios/docentes" class="sub-item {{ 'active' if request.path.startswith('/horarios/docentes') }}"><span>Horarios docentes</span></a>
