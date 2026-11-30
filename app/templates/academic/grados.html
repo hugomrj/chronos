@@ -14,40 +14,45 @@
 </section>
 {% endif %}
 
-{% macro fila_seccion(n='', plan_sel='', turno_sel='', plant_sel='', aula_sel='') %}
+{% macro fila_seccion(n='', plan_sel='', turno_sel='', plant_sel='', aula_sel='', sec_id='', bloqueado=false) %}
 {% set plan_def = plan_sel or (planes[0].id if planes|length == 1 else '') %}
 {% set turno_def = turno_sel or (turnos[0].id if turnos|length == 1 else '') %}
 {% set plant_def = plant_sel or (plantillas[0].id if plantillas|length == 1 else '') %}
-<div class="sec-row">
+<div class="sec-row {{ 'sec-locked' if bloqueado }}" {% if bloqueado %}title="La sección ya tiene horario: plan, turno y estructura quedan fijos."{% endif %}>
+  <input type="hidden" name="sec_id" value="{{ sec_id }}">
   <input class="input sec-nombre" name="sec_nombre" type="text" maxlength="12"
          placeholder="A" value="{{ n }}" aria-label="Nombre de la sección">
-  <select class="input vanilla-select sec-plan" name="sec_plan" aria-label="Plan">
+  <select class="input vanilla-select sec-plan" name="sec_plan" aria-label="Plan" {{ 'disabled' if bloqueado }}>
     <option value="">Plan…</option>
     {% for p in planes %}
     <option value="{{ p.id }}" {{ 'selected' if (plan_def|string) == (p.id|string) }}>{{ p.nombre }} · {{ p.nivel.nombre }}</option>
     {% endfor %}
   </select>
-  <select class="input vanilla-select sec-turno" name="sec_turno" aria-label="Turno">
+  <select class="input vanilla-select sec-turno" name="sec_turno" aria-label="Turno" {{ 'disabled' if bloqueado }}>
     <option value="">Turno…</option>
     {% for t in turnos %}
     <option value="{{ t.id }}" {{ 'selected' if (turno_def|string) == (t.id|string) }}>{{ t.nombre }}</option>
     {% endfor %}
   </select>
-  <select class="input vanilla-select sec-plantilla" name="sec_plantilla" aria-label="Estructura">
+  <select class="input vanilla-select sec-plantilla" name="sec_plantilla" aria-label="Estructura" {{ 'disabled' if bloqueado }}>
     <option value="">Estructura…</option>
     {% for ph in plantillas %}
     <option value="{{ ph.id }}" data-turno="{{ ph.turno_id }}" {{ 'selected' if (plant_def|string) == (ph.id|string) }}>{{ ph.nombre }}</option>
     {% endfor %}
   </select>
   {% if colegio_actual.usa_aulas %}
-  <select class="input vanilla-select sec-aula" name="sec_aula" aria-label="Aula base">
+  <select class="input vanilla-select sec-aula" name="sec_aula" aria-label="Aula base" {{ 'disabled' if bloqueado }}>
     <option value="">Sin aula base</option>
     {% for a in aulas %}
     <option value="{{ a.id }}" {{ 'selected' if (aula_sel|string) == (a.id|string) }}>{{ a.nombre }}</option>
     {% endfor %}
   </select>
   {% endif %}
+  {% if not sec_id %}
   <button type="button" class="icon-btn danger sec-del" data-tip="Quitar">×</button>
+  {% else %}
+  <span class="sec-lock" title="Con horario generado">fija</span>
+  {% endif %}
 </div>
 {% endmacro %}
 
@@ -100,20 +105,6 @@
         turno y estructura, se precargan.
       </div>
 
-      {% if secciones_actuales %}
-      <div class="sec-existing">
-        <b>Ya creadas</b>
-        <ul>
-          {% for sec in secciones_actuales %}
-          <li>
-            <span>{{ sec.nombre }} · {{ sec.plan.nombre }} · {{ sec.turno.nombre }}</span>
-            <a href="{{ url_for('secciones', editar=sec.id) }}" class="btn btn-ghost btn-sm">Editar</a>
-          </li>
-          {% endfor %}
-        </ul>
-      </div>
-      {% endif %}
-
       <div class="sec-head">
         <span>Sección</span>
         <span>Plan de estudios</span>
@@ -129,13 +120,21 @@
           {% set ts = form.getlist('sec_turno') %}
           {% set phs = form.getlist('sec_plantilla') %}
           {% set as_ = form.getlist('sec_aula') %}
+          {% set ids = form.getlist('sec_id') %}
           {% for i in range(ns|length) %}
+            {% set sid = ids[i] if i < ids|length else '' %}
             {{ fila_seccion(ns[i], ps[i] if i < ps|length else '',
                             ts[i] if i < ts|length else '',
                             phs[i] if i < phs|length else '',
-                            as_[i] if i < as_|length else '') }}
+                            as_[i] if i < as_|length else '',
+                            sid, (sid|int) in con_horario if sid else false) }}
           {% endfor %}
         {% else %}
+          {% for sec in secciones_actuales %}
+            {{ fila_seccion(sec.nombre, sec.plan_id, sec.turno_id,
+                            sec.plantilla_id, sec.aula_base_id or '',
+                            sec.id, sec.id in con_horario) }}
+          {% endfor %}
           {{ fila_seccion() }}
         {% endif %}
       </div>

@@ -22,7 +22,7 @@ MENU_ITEMS = [
     ('plantillas', 'Estructura de horarios', 'Planificación', ('/plantillas',)),
     ('reglas', 'Reglas', 'Planificación', ('/reglas',)),
     ('horarios', 'Horarios', 'Planificación', ('/horarios',)),
-    ('reportes', 'Reportes', 'Planificación',
+    ('reportes', 'Reportes', 'Reportes',
      ('/reportes', '/reportes/distribucion')),
     ('usuarios', 'Usuarios', 'Sistema', ('/usuarios',)),
     ('configuracion', 'Configuración', 'Sistema', ('/configuracion',)),

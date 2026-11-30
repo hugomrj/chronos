@@ -274,6 +274,44 @@
   margin-top: 0.6rem;
 }
 
+/* ═══ DISTRIBUCIÓN ═══ */
+.report-panel > .report-head {
+  padding: 0.25rem 0.25rem 0.9rem;
+  margin-bottom: 0.9rem;
+  border-bottom: 1px solid var(--brd);
+}
+.report-panel > .report-head h2 {
+  margin: 0 0 0.35rem;
+  font-size: 1.25rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+}
+.report-panel > .report-head p {
+  margin: 0 0 0.55rem;
+  font-size: 0.85rem;
+}
+.report-panel > .report-head .status {
+  margin-top: 0.15rem;
+}
+
+.dist-table { min-width: 880px; }
+.dist-table th,
+.dist-table td {
+  padding: 0.55rem 0.65rem;
+  line-height: 1.35;
+}
+.dist-table thead th {
+  padding-top: 0.65rem;
+  padding-bottom: 0.65rem;
+  white-space: nowrap;
+}
+.dist-table thead th:not(.col-materia):not(.col-horas):not(.col-areas) {
+  min-width: 8rem;
+}
+.dist-table tbody tr:not(.dist-group):not(.dist-total):hover td {
+  background: color-mix(in srgb, var(--acc) 5%, transparent);
+}
+
 /* ═══ IMPRESIÓN ═══ */
 @page {
   size: A4 landscape;

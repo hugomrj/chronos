@@ -63,7 +63,7 @@
           <th class="col-horas">Horas</th>
           <th class="col-areas">Área(s)</th>
           {% for s in secciones %}
-          <th>{{ s.nombre }}</th>
+          <th title="{{ s.grado.nombre }} {{ s.nombre }}">Sección {{ s.nombre }}</th>
           {% endfor %}
         </tr>
       </thead>

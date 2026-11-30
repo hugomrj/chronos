@@ -1666,3 +1666,22 @@ a:hover { color: var(--acc-txt); }
   color: var(--text);
   text-decoration-color: var(--acc);
 }
+
+
+/* Sección con horario: sus datos de estructura quedan fijos */
+.sec-locked .input,
+.sec-locked .vs-control {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+.sec-locked .vanilla-select-wrapper {
+  pointer-events: none;
+}
+.sec-lock {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+  text-align: center;
+}
