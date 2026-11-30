@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  @page { size: A4; margin: 14mm; }
+  body { font-family: DejaVu Sans, Arial, sans-serif; color:#111827; font-size:9pt; }
+  h1 { font-size:16pt; margin:0 0 2mm; }
+  h2 { font-size:11pt; margin:6mm 0 2mm; border-bottom:1px solid #0F766E; padding-bottom:1mm; }
+  .meta { color:#4B5563; margin-bottom:4mm; }
+  .cards { display:flex; gap:3mm; margin:3mm 0; }
+  .card { flex:1; border:1px solid #D1D5DB; border-radius:2mm; padding:2mm; }
+  .card .n { font-size:14pt; font-weight:bold; }
+  .card .l { color:#4B5563; font-size:8pt; }
+  table { width:100%; border-collapse:collapse; margin-bottom:3mm; }
+  th { background:#0F766E; color:#fff; text-align:left; padding:1.5mm; font-size:8pt; }
+  td { border-bottom:1px solid #E5E7EB; padding:1.4mm; vertical-align:top; }
+  .num { text-align:right; }
+  .warn { color:#B45309; font-weight:bold; }
+  .foot { margin-top:6mm; color:#6B7280; font-size:8pt; }
+</style></head><body>
+<h1>Cobertura del horario</h1>
+<div class="meta">{{ colegio.nombre }} · {{ anio.nombre if anio else 'Sin año' }} · {{ datos.resumen.secciones }} sección(es)</div>
+
+<div class="cards">
+  <div class="card"><div class="n">{{ datos.resumen.plan }}</div><div class="l">Horas planificadas</div></div>
+  <div class="card"><div class="n">{{ datos.resumen.asignadas }}</div><div class="l">Horas asignadas</div></div>
+  <div class="card"><div class="n">{{ datos.resumen.faltan }}</div><div class="l">Horas sin cubrir</div></div>
+  <div class="card"><div class="n">{{ datos.resumen.cobertura }} %</div><div class="l">Cobertura</div></div>
+</div>
+
+<h2>Por sección</h2>
+<table>
+  <tr><th>Sección</th><th>Nivel</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th><th class="num">%</th></tr>
+  {% for f in datos.secciones %}
+  <tr><td>{{ f.seccion.grado.nombre }} · {{ f.seccion.nombre }}</td>
+      <td>{{ f.seccion.grado.nivel.nombre }}</td>
+      <td class="num">{{ f.plan }}</td><td class="num">{{ f.asignadas }}</td>
+      <td class="num {% if f.faltan %}warn{% endif %}">{{ f.faltan }}</td>
+      <td class="num">{{ f.cobertura }} %</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Por nivel</h2>
+<table>
+  <tr><th>Nivel</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th></tr>
+  {% for f in datos.niveles %}
+  <tr><td>{{ f.nivel.nombre }}</td><td class="num">{{ f.plan }}</td>
+      <td class="num">{{ f.asignadas }}</td>
+      <td class="num {% if f.faltan %}warn{% endif %}">{{ f.faltan }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Por área</h2>
+<table>
+  <tr><th>Área</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th></tr>
+  {% for f in datos.areas %}
+  <tr><td>{{ f.nombre }}</td><td class="num">{{ f.plan }}</td>
+      <td class="num">{{ f.asignadas }}</td>
+      <td class="num {% if f.faltan %}warn{% endif %}">{{ f.faltan }}</td></tr>
+  {% endfor %}
+</table>
+
+<h2>Horas sin cubrir</h2>
+{% if datos.sin_cubrir %}
+<table>
+  <tr><th>Sección</th><th>Materia</th><th>Área</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th></tr>
+  {% for f in datos.sin_cubrir %}
+  <tr><td>{{ f.seccion.grado.nombre }} · {{ f.seccion.nombre }}</td>
+      <td>{{ f.materia.nombre }}</td>
+      <td>{{ f.area.nombre if f.area else 'Sin área' }}</td>
+      <td class="num">{{ f.plan }}</td><td class="num">{{ f.asignadas }}</td>
+      <td class="num warn">{{ f.faltan }}</td></tr>
+  {% endfor %}
+</table>
+{% else %}<p>Todas las horas están cubiertas.</p>{% endif %}
+
+<div class="foot">Generado por Chronos</div>
+</body></html>

@@ -50,6 +50,12 @@
     </form>
 
     <button class="btn btn-ghost btn-sm" type="button" onclick="window.print()">Imprimir</button>
+    {% if seleccionada and vista != 'profesor' %}
+    <a class="btn btn-ghost btn-sm"
+       href="{{ url_for('exportar_horario_seccion', version_id=version.id, seccion_id=seleccionada.id, formato='xlsx') }}">Excel</a>
+    <a class="btn btn-ghost btn-sm"
+       href="{{ url_for('exportar_horario_seccion', version_id=version.id, seccion_id=seleccionada.id, formato='pdf') }}">PDF</a>
+    {% endif %}
 
     {% if version.estado != 'publicado' %}
     <button type="button" class="btn btn-danger btn-sm"

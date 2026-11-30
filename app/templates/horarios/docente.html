@@ -17,6 +17,8 @@
       <p>{{ anio.nombre if anio else '' }} · {{ versiones|length }} versión(es) vigente(s)</p>
     </div>
     <div class="report-toolbar">
+      <a class="btn btn-ghost" href="{{ url_for('exportar_horario_docente', profesor_id=profesor.id, formato='xlsx') }}">Excel</a>
+      <a class="btn btn-ghost" href="{{ url_for('exportar_horario_docente', profesor_id=profesor.id, formato='pdf') }}">PDF</a>
       <button type="button" class="btn btn-ghost" onclick="window.print()">Imprimir</button>
     </div>
   </div>

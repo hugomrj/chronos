@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<style>
+  @page { size: A4 landscape; margin: 10mm; }
+  body { font-family: DejaVu Sans, Arial, sans-serif; color:#111827; font-size:9pt; }
+  h1 { font-size:15pt; margin:0 0 1mm; }
+  h2 { font-size:11pt; margin:5mm 0 2mm; color:#0F766E; }
+  .meta { color:#4B5563; margin-bottom:4mm; }
+  table { width:100%; border-collapse:collapse; table-layout:fixed; }
+  th { background:#0F766E; color:#fff; padding:1.5mm; font-size:8pt; }
+  td { border:1px solid #D1D5DB; padding:1.4mm; vertical-align:top; height:11mm; }
+  .hora { width:26mm; font-weight:bold; font-size:8pt; }
+  .materia { font-weight:bold; }
+  .sub { color:#4B5563; font-size:7.5pt; }
+  .receso td { background:#F3F4F6; text-align:center; color:#6B7280; font-style:italic; }
+  .foot { margin-top:5mm; color:#6B7280; font-size:8pt; }
+</style></head><body>
+{% if datos.grupos is defined %}
+<h1>Horario de {{ datos.profesor.nombre }}</h1>
+<div class="meta">{{ colegio.nombre }} · {{ datos.total }} hora(s) asignadas</div>
+{% for g in datos.grupos %}
+<h2>{{ g.nivel.nombre }} · {{ g.turno.nombre }}</h2>
+<table>
+  <tr><th class="hora">Hora</th>
+    {% for d in g.dias %}<th>{{ {1:'Lunes',2:'Martes',3:'Miércoles',4:'Jueves',5:'Viernes',6:'Sábado',7:'Domingo'}.get(d,d) }}</th>{% endfor %}
+  </tr>
+  {% for f in g.filas %}
+  <tr>
+    <td class="hora">{{ f.inicio.strftime('%H:%M') }}–{{ f.fin.strftime('%H:%M') }}</td>
+    {% for d in g.dias %}
+    {% set c = f.por_dia.get(d) %}
+    <td>{% if c %}<div class="materia">{{ c.seccion_materia.materia.nombre }}</div>
+        <div class="sub">{{ c.seccion_materia.seccion.grado.nombre }} · {{ c.seccion_materia.seccion.nombre }}</div>
+        {% if colegio.usa_aulas and c.aula %}<div class="sub">{{ c.aula.nombre }}</div>{% endif %}
+        {% elif f.tipo == 'receso' %}<div class="sub">Receso</div>{% endif %}</td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+</table>
+{% endfor %}
+{% else %}
+<h1>Horario de {{ datos.seccion.grado.nombre }} · {{ datos.seccion.nombre }}</h1>
+<div class="meta">{{ colegio.nombre }} · {{ datos.version.nombre }} · {{ datos.total }} hora(s)</div>
+<table>
+  <tr><th class="hora">Hora</th>
+    {% for d in datos.dias %}<th>{{ {1:'Lunes',2:'Martes',3:'Miércoles',4:'Jueves',5:'Viernes',6:'Sábado',7:'Domingo'}.get(d,d) }}</th>{% endfor %}
+  </tr>
+  {% for f in datos.filas %}
+  <tr>
+    <td class="hora">{{ f.inicio.strftime('%H:%M') }}–{{ f.fin.strftime('%H:%M') }}</td>
+    {% for d in datos.dias %}
+    {% set c = f.por_dia.get(d) %}
+    <td>{% if c %}<div class="materia">{{ c.seccion_materia.materia.nombre }}</div>
+        {% if c.profesor %}<div class="sub">{{ c.profesor.nombre }}</div>{% endif %}
+        {% if colegio.usa_aulas and c.aula %}<div class="sub">{{ c.aula.nombre }}</div>{% endif %}
+        {% elif f.tipo == 'receso' %}<div class="sub">Receso</div>{% endif %}</td>
+    {% endfor %}
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+<div class="foot">Generado por Chronos</div>
+</body></html>

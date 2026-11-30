@@ -1,6 +1,7 @@
 from collections import defaultdict
 
-from flask import abort, flash, redirect, render_template, request, url_for
+from flask import (abort, flash, redirect, render_template, request,
+                   send_file, url_for)
 from flask_login import login_required
 
 from app.extensions import db
@@ -12,6 +13,14 @@ from app.models import (
 )
 from app.utils.helpers import (
     DIAS_SEMANA, TIPOS_PLAN_LABEL, etiqueta_bloque, etiqueta_seccion, parse_int,
+)
+from app.services.reportes import (
+    datos_cobertura, horario_docente as datos_horario_docente,
+    horario_seccion, versiones_vigentes,
+)
+from app.utils.exportar import (
+    excel_cobertura, excel_horario_docente, excel_horario_seccion,
+    pdf_desde_html,
 )
 from app.utils.colegio import anio_activo, colegio_actual
 
@@ -439,3 +448,118 @@ def register_report_routes(app):
             bloques_nivel=bloques_nivel,
             dias_nombres=DIAS_SEMANA,
         )
+
+    # ------------------------------------------------------------------
+    # COBERTURA
+    # ------------------------------------------------------------------
+    def _anio_reporte(colegio):
+        anios = AnioLectivo.query.filter_by(colegio_id=colegio.id) \
+                                  .order_by(AnioLectivo.nombre.desc()).all()
+        anio = None
+        anio_id = request.args.get('anio_id', type=int)
+        if anio_id:
+            anio = db.session.get(AnioLectivo, anio_id)
+            if anio and anio.colegio_id != colegio.id:
+                anio = None
+        if anio is None:
+            anio = anio_activo(colegio.id) or (anios[0] if anios else None)
+        return anio, anios
+
+    @app.route('/reportes/cobertura')
+    @login_required
+    def reporte_cobertura():
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        anio, anios = _anio_reporte(colegio)
+        datos = datos_cobertura(colegio, anio)
+        return render_template(
+            'reportes/cobertura.html', crumb='Cobertura',
+            colegio=colegio, anio=anio, anios=anios, datos=datos,
+        )
+
+    @app.route('/reportes/cobertura.xlsx')
+    @login_required
+    def reporte_cobertura_xlsx():
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        anio, _anios = _anio_reporte(colegio)
+        datos = datos_cobertura(colegio, anio)
+        archivo = excel_cobertura(datos)
+        return send_file(
+            archivo,
+            mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            as_attachment=True,
+            download_name=f'cobertura_{anio.nombre if anio else "sin-anio"}.xlsx',
+        )
+
+    @app.route('/reportes/cobertura.pdf')
+    @login_required
+    def reporte_cobertura_pdf():
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        anio, _anios = _anio_reporte(colegio)
+        datos = datos_cobertura(colegio, anio)
+        html = render_template(
+            'reportes/print_cobertura.html', colegio=colegio,
+            anio=anio, datos=datos,
+        )
+        return send_file(
+            pdf_desde_html(html), mimetype='application/pdf',
+            as_attachment=True,
+            download_name=f'cobertura_{anio.nombre if anio else "sin-anio"}.pdf',
+        )
+
+    # ------------------------------------------------------------------
+    # EXPORTAR HORARIOS
+    # ------------------------------------------------------------------
+    @app.route('/reportes/horario/seccion/<int:version_id>/<int:seccion_id>.<formato>')
+    @login_required
+    def exportar_horario_seccion(version_id, seccion_id, formato):
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        version = _version(version_id, colegio)
+        seccion = db.get_or_404(Seccion, seccion_id)
+        if seccion.anio_lectivo_id != version.anio_lectivo_id:
+            abort(404)
+        datos = horario_seccion(version, seccion)
+        nombre = f"horario_{datos['seccion'].grado.nombre}_{datos['seccion'].nombre}"
+        if formato == 'xlsx':
+            return send_file(
+                excel_horario_seccion(datos),
+                mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                as_attachment=True, download_name=f'{nombre}.xlsx')
+        if formato == 'pdf':
+            html = render_template('reportes/print_horario.html',
+                                   colegio=colegio, datos=datos)
+            return send_file(pdf_desde_html(html), mimetype='application/pdf',
+                             as_attachment=True, download_name=f'{nombre}.pdf')
+        abort(404)
+
+    @app.route('/reportes/horario/docente/<int:profesor_id>.<formato>')
+    @login_required
+    def exportar_horario_docente(profesor_id, formato):
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        profesor = db.get_or_404(Profesor, profesor_id)
+        if profesor.colegio_id != colegio.id:
+            abort(404)
+        anio = anio_activo(colegio.id)
+        versiones = list(versiones_vigentes(colegio, anio).values())
+        datos = datos_horario_docente(profesor, versiones)
+        nombre = f"horario_{profesor.nombre}".replace(' ', '_')
+        if formato == 'xlsx':
+            return send_file(
+                excel_horario_docente(datos),
+                mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                as_attachment=True, download_name=f'{nombre}.xlsx')
+        if formato == 'pdf':
+            html = render_template('reportes/print_horario.html',
+                                   colegio=colegio, datos=datos)
+            return send_file(pdf_desde_html(html), mimetype='application/pdf',
+                             as_attachment=True, download_name=f'{nombre}.pdf')
+        abort(404)
