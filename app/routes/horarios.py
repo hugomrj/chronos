@@ -6,8 +6,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import (
-    Aula, Bloque, HorarioCelda, HorarioVersion, Profesor, Regla, Seccion,
-    SeccionMateria, Turno,
+    Aula, Bloque, HorarioCelda, HorarioVersion, PlanMateria, Profesor, Regla,
+    Seccion, SeccionMateria, Turno,
 )
 from app.services.scheduler.constraints import profesor_disponible
 from app.services.scheduler.engine import generar_horario
@@ -144,6 +144,28 @@ def register_horarios_routes(app):
             flash(f'El turno {turno.nombre} no tiene secciones cargadas.', 'warning')
             return redirect(url_for('horarios'))
 
+        # Las secciones copian el plan al crearse. Si el plan cambió después,
+        # el motor sigue usando la copia: conviene avisarlo.
+        avisos_sync = []
+        for seccion in secciones:
+            plan = {pm.materia_id: pm for pm in PlanMateria.query.filter_by(
+                plan_id=seccion.plan_id, grado_id=seccion.grado_id).all()}
+            for sm in seccion.materias:
+                pm = plan.get(sm.materia_id)
+                if pm is None:
+                    continue
+                if (pm.horas_semanales != sm.horas_semanales
+                        or pm.max_bloques_por_dia != sm.max_bloques_por_dia
+                        or pm.requiere_bloque_doble != sm.requiere_bloque_doble):
+                    avisos_sync.append(
+                        f'{seccion.grado.nombre} {seccion.nombre}: '
+                        f'{sm.materia.nombre} no coincide con el plan '
+                        f'(sección: {sm.horas_semanales} h, máx. '
+                        f'{sm.max_bloques_por_dia}/día; plan: '
+                        f'{pm.horas_semanales} h, máx. '
+                        f'{pm.max_bloques_por_dia}/día). Sincronizá la sección.')
+                    break
+
         resultado = generar_horario(
             secciones,
             Profesor.query.filter_by(colegio_id=colegio.id, activo=True).all(),
@@ -152,6 +174,7 @@ def register_horarios_routes(app):
             limite_segundos=30,
             usa_aulas=colegio.usa_aulas,
         )
+        resultado.advertencias = list(resultado.advertencias) + avisos_sync
 
         if not resultado.ok:
             return render_template('horarios/horarios.html',

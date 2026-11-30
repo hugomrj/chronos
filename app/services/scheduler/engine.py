@@ -327,8 +327,9 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'{item.seccion.nombre}: pide {item.horas} h. '
                     f'{item.profesor.nombre} tiene {franjas} bloque(s) disponibles '
                     f'(día(s): {", ".join(map(str, dias))}), pero el máximo por día '
-                    f'del plan es {tope}, así que solo caben {capacidad} h. '
-                    f'Subí el máximo por día de la materia o ampliá la disponibilidad.'
+                    f'de la sección es {tope}, así que solo caben {capacidad} h. '
+                    f'Subí el máximo en el plan de la sección (o sincronizala con el '
+                    f'plan del curso) o ampliá la disponibilidad.'
                 )
         if item.sm.requiere_bloque_doble:
             if item.horas % 2 != 0:
