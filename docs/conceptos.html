@@ -373,7 +373,89 @@ romper una obligatoria ni la disponibilidad.</p>
 <p>Una regla obligatoria puede volver imposible el horario. Por ejemplo:</p>
 <pre><code>Antes del receso + profesor solo disponible después del receso</code></pre>
 <p>El sistema avisa que no encontró solución. En ese caso hay que ampliar la
-disponibilidad, cambiar el alcance o volver la regla deseable.</p><h2 id="flujo">14. El flujo completo</h2>
+disponibilidad, cambiar el alcance o volver la regla deseable.</p><h3>Ejemplo 1 · Una materia específica</h3>
+<p><b>Objetivo:</b> que Educación Física no quede en la última hora.</p>
+<pre><code>Tipo:       Evitar última hora
+Alcance:    Materia = Educación Física
+Tipo:       Deseable
+Peso:       40</code></pre>
+<p>El motor evita el último bloque para Educación Física, pero puede usarlo
+si no hay otra solución. Las demás materias no se ven afectadas.</p>
+
+<h3>Ejemplo 2 · Obligatoria contra deseable</h3>
+<pre><code>Matemática antes del receso · Obligatoria
+Matemática antes del receso · Deseable, peso 80</code></pre>
+<p>La obligatoria prohíbe los bloques posteriores al primer receso. Si el
+profesor solo puede después del receso, no se genera el horario. La deseable,
+en cambio, lo intenta pero acepta una solución peor antes que fallar.</p>
+
+<h3>Ejemplo 3 · Distribuir en la semana</h3>
+<p>Matemática tiene 6 horas y el plan permite máximo 2 por día.</p>
+<pre><code>Sin regla:        lunes 2 + martes 2 + miércoles 2
+Con regla:        lunes 2 + miércoles 2 + viernes 2
+
+También válido:    lunes 1 + martes 1 + miércoles 2 + jueves 1 + viernes 1</code></pre>
+<p>La regla prefiere más días distintos. No cambia cuántas horas tiene la
+materia: solo cómo se reparten.</p>
+
+<h3>Ejemplo 4 · Evitar huecos del profesor</h3>
+<pre><code>Profesor Hugo, lunes:
+
+07:30  clase
+08:10  clase
+08:50  hueco
+09:10  hueco
+09:50  clase
+10:30  clase</code></pre>
+<p>El motor penaliza “retomar” después del hueco. Si puede, mueve las clases
+para que queden juntas. Es una aproximación: no garantiza eliminar todos los
+huecos.</p>
+
+<h3>Ejemplo 5 · Máximo de horas diarias</h3>
+<pre><code>Tipo:       Máximo de horas diarias
+Alcance:    Profesor = Hugo Romero
+Parámetro:  {"horas": 5}</code></pre>
+<p>Hugo no puede superar 5 horas por día. Es un tope duro, no una preferencia:
+aunque la regla esté marcada como deseable, el límite se aplica igual.</p>
+
+<h3>Ejemplo 6 · Alcance combinado</h3>
+<pre><code>Antes del receso
+  Materia:  Informática
+  Nivel:    Educación Media
+  Profesor: Hugo Romero</code></pre>
+<p>La regla solo aplica cuando se cumplen las tres condiciones. Si falta una,
+no se aplica.</p>
+
+<h3>Cómo elegir el peso</h3>
+<table>
+  <tr><th>Peso</th><th>Uso típico</th></tr>
+  <tr><td>10–20</td><td>Preferencia suave, se puede sacrificar</td></tr>
+  <tr><td>30–50</td><td>Preferencia importante</td></tr>
+  <tr><td>60–100</td><td>Muy fuerte, solo cede ante una obligatoria</td></tr>
+  <tr><td>0</td><td>Desactivada en la práctica</td></tr>
+</table>
+<p>El peso no es un porcentaje ni una garantía. Se compara con las demás
+reglas deseables: si dos se contradicen, gana la de mayor peso.</p>
+
+<h3>Errores frecuentes</h3>
+<ul>
+  <li><b>Marcar todo como obligatorio.</b> Un horario con diez reglas obligatorias
+      puede volverse imposible.</li>
+  <li><b>Usar peso 0 y esperar que se cumpla.</b> Peso 0 no influye.</li>
+  <li><b>Alcance demasiado amplio.</b> Una regla “global” afecta a todos los
+      cursos y profesores, no solo al caso que querías corregir.</li>
+  <li><b>Escribir parámetros que el motor no usa.</b> Hoy solo
+      <code>{"horas": N}</code> tiene efecto.</li>
+</ul>
+
+<h3>Conjunto recomendado para empezar</h3>
+<pre><code>Evitar última hora          deseable, peso 30
+Distribuir en la semana     deseable, peso 10
+Evitar huecos del profesor  deseable, peso 20</code></pre>
+<p>Agregá obligatorias solo para acuerdos institucionales que nunca se pueden
+romper.</p>
+
+<h2 id="flujo">14. El flujo completo</h2>
 <pre><code>1. Años lectivos        → 2026, activo
 2. Niveles              → E.E.B., Educación Media
 3. Especialidades       → BATIN, BATAN        (si hay técnicos)

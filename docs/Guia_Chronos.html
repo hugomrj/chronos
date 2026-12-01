@@ -427,6 +427,60 @@
     En ese caso el sistema avisa y no genera.
   </div>
 
+<h3>Ejemplo 1: Educación Física no en la última hora</h3>
+  <table>
+    <tr><th>Campo</th><th>Valor</th></tr>
+    <tr><td>Tipo de regla</td><td>Evitar última hora</td></tr>
+    <tr><td>Materia</td><td>Educación Física</td></tr>
+    <tr><td>Nivel</td><td>Todos</td></tr>
+    <tr><td>Profesor</td><td>Todos</td></tr>
+    <tr><td>Tipo</td><td>Deseable</td></tr>
+    <tr><td>Peso</td><td>40</td></tr>
+  </table>
+  <p>
+    Resultado: el motor intenta que Educación Física no quede última.
+    Si no hay otra opción, puede quedar última. Las demás materias no cambian.
+  </p>
+
+  <h3>Ejemplo 2: Matemática siempre antes del recreo</h3>
+  <pre><code>Tipo:       Antes del receso
+Materia:    Matemática
+Tipo:       Obligatoria</code></pre>
+  <p>
+    Resultado: Matemática nunca se ubica después del primer receso. Si el
+    profesor solo puede después del receso, el horario no se genera y aparece
+    el aviso. Para evitar eso, usá la misma regla como <b>deseable</b>.
+  </p>
+
+  <h3>Ejemplo 3: repartir Informática en la semana</h3>
+  <pre><code>Informática · 4 horas
+Máx. por día: 2</code></pre>
+  <table>
+    <tr><th>Sin regla</th><th>Con «Distribuir en la semana»</th></tr>
+    <tr><td>Lunes 2 + martes 2</td><td>Lunes 2 + miércoles 2</td></tr>
+    <tr><td>Dos días</td><td>Más días posibles</td></tr>
+  </table>
+  <p>No cambia las horas: cambia cómo se reparten.</p>
+
+  <h3>Ejemplo 4: limitar la carga de un profesor</h3>
+  <pre><code>Tipo:       Máximo de horas diarias
+Profesor:   Hugo Romero
+Parámetro:  {"horas": 5}</code></pre>
+  <p>
+    Hugo no puede dictar más de 5 horas por día. Si su disponibilidad y sus
+    materias exigen 6, el sistema no puede cumplir y avisa.
+  </p>
+
+  <h3>Ejemplo 5: una regla para un curso y materia</h3>
+  <pre><code>Tipo:     Antes del receso
+Materia:  Informática
+Nivel:    Educación Media
+Profesor: Hugo Romero</code></pre>
+  <p>
+    Solo aplica cuando se cumplen las tres condiciones. Si la materia es
+    Informática pero el profesor es otro, la regla no se aplica.
+  </p>
+
 <h2><span class="num">10</span>Generar el horario</h2>
   <div class="paso">
     <div class="n">1</div>
