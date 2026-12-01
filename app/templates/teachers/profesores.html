@@ -106,8 +106,8 @@
       <div class="field fw-full">
         <label>Secciones permitidas <span class="opt">(opcional)</span></label>
         <div class="hint" style="margin-bottom:.5rem">
-          Por defecto puede dictar en todas. Si marcás secciones para una materia,
-          el motor solo lo asignará ahí.
+          Por defecto puede dictar en todas. Activá «Restringir» solo en las
+          materias que quieras limitar a ciertas secciones.
         </div>
         <div id="secPorMateria" class="sec-por-materia"></div>
       </div>
@@ -231,23 +231,95 @@
           materias.forEach(mid => {
             const bloque = document.createElement('div');
             bloque.className = 'sec-materia';
+
+            const head = document.createElement('div');
+            head.className = 'sec-materia-head';
             const titulo = document.createElement('b');
             titulo.textContent = (window.MATERIA_NOMBRES || {})[mid] || ('Materia ' + mid);
-            bloque.appendChild(titulo);
+            head.appendChild(titulo);
 
-            const fila = document.createElement('div');
-            fila.className = 'sec-chips';
+            const tiene = restricciones.some(r => r[0] == mid);
+            const toggle = document.createElement('label');
+            toggle.className = 'switch-row sec-restrict';
+            toggle.innerHTML = '<input type="checkbox" class="switch" '
+              + (tiene ? 'checked' : '') + '>'
+              + '<span>Restringir secciones</span>';
+            head.appendChild(toggle);
+            bloque.appendChild(head);
+
+            const body = document.createElement('div');
+            body.className = 'sec-restrict-body';
+            body.style.display = tiene ? '' : 'none';
+
+            const select = document.createElement('select');
+            select.className = 'input vanilla-select sec-add';
+            select.innerHTML = '<option value="">Agregar sección…</option>';
             seccionIds.forEach((sid, i) => {
-              const par = mid + '-' + sid;
-              const marcado = restricciones.some(r => r[0] == mid && r[1] == sid);
-              const label = document.createElement('label');
-              label.className = 'check-item';
-              label.innerHTML = '<input type="checkbox" name="materia_seccion" value="' + par + '"'
-                + (marcado ? ' checked' : '') + '><span>' + etiquetas[i] + '</span>';
-              fila.appendChild(label);
+              const opt = document.createElement('option');
+              opt.value = sid;
+              opt.textContent = etiquetas[i];
+              select.appendChild(opt);
             });
-            bloque.appendChild(fila);
+            body.appendChild(select);
+
+            const sel = document.createElement('div');
+            sel.className = 'picker-sel sec-picker-sel';
+            body.appendChild(sel);
+
+            const elegidos = new Map();
+            seccionIds.forEach((sid, i) => {
+              if (restricciones.some(r => r[0] == mid && r[1] == sid)) {
+                elegidos.set(String(sid), etiquetas[i]);
+              }
+            });
+
+            function pintar() {
+              sel.innerHTML = '';
+              elegidos.forEach((texto, sid) => {
+                const card = document.createElement('div');
+                card.className = 'check-item';
+                card.innerHTML = '<span class="picker-tag">' + texto + '</span>'
+                  + '<button type="button" class="picker-del" data-id="' + sid
+                  + '" aria-label="Quitar">×</button>';
+                sel.appendChild(card);
+              });
+              elegidos.forEach((_t, sid) => {
+                const inp = document.createElement('input');
+                inp.type = 'hidden';
+                inp.name = 'materia_seccion';
+                inp.value = mid + '-' + sid;
+                sel.appendChild(inp);
+              });
+              sel.querySelectorAll('.picker-del').forEach(btn => {
+                btn.addEventListener('click', () => {
+                  elegidos.delete(btn.dataset.id);
+                  pintar();
+                });
+              });
+            }
+            pintar();
+
+            select.addEventListener('change', () => {
+              const opt = select.selectedOptions[0];
+              if (!opt || !opt.value) return;
+              elegidos.set(String(opt.value), opt.textContent.trim());
+              select.value = '';
+              if (select._vanilla) select._vanilla.refresh();
+              pintar();
+            });
+
+            const check = toggle.querySelector('input');
+            check.addEventListener('change', () => {
+              body.style.display = check.checked ? '' : 'none';
+              if (!check.checked) {
+                elegidos.clear();
+                pintar();
+              }
+            });
+
+            bloque.appendChild(body);
             cont.appendChild(bloque);
+            if (typeof initVanillaSelects === 'function') initVanillaSelects();
           });
         }
 

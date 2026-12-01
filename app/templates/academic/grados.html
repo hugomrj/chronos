@@ -62,7 +62,7 @@
       <div class="field fw-2">
         <label for="especialidad_id">Especialidad <span class="opt">(opcional)</span></label>
         <select class="input vanilla-select" id="especialidad_id" name="especialidad_id">
-          <option value="">Sin especialidad</option>
+          <option value="">—</option>
           {% for e in especialidades %}
           <option value="{{ e.id }}" data-nivel="{{ e.nivel_id }}" {{ 'selected' if (v_especialidad|string) == (e.id|string) }}>{{ e.nombre }}</option>
           {% endfor %}
