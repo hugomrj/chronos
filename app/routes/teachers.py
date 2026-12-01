@@ -175,6 +175,10 @@ def register_teachers_routes(app):
         nombre = (request.form.get('nombre') or '').strip()
         documento = (request.form.get('documento') or '').strip() or None
         contacto = (request.form.get('contacto') or '').strip() or None
+        if documento in ('None', 'none'):
+            documento = None
+        if contacto in ('None', 'none'):
+            contacto = None
         h_max = parse_int(request.form.get('horas_max_semana')) if request.form.get('horas_max_semana') else None
         activo = request.form.get('activo') == 'on'
 

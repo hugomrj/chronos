@@ -29,13 +29,13 @@
       <div class="field fw-1">
         <label for="documento">Documento <span class="opt">(opcional)</span></label>
         <input class="input" id="documento" name="documento" type="text"
-               value="{{ form.get('documento') or (edit.documento if edit else '') }}"
+               value="{{ (form.get('documento') if form else (edit.documento if edit else '')) or '' }}"
                placeholder="Ej. 1234567">
       </div>
       <div class="field fw-1">
         <label for="contacto">Contacto <span class="opt">(opcional)</span></label>
         <input class="input" id="contacto" name="contacto" type="text"
-               value="{{ form.get('contacto') or (edit.contacto if edit else '') }}"
+               value="{{ (form.get('contacto') if form else (edit.contacto if edit else '')) or '' }}"
                placeholder="Teléfono o email">
       </div>
 
