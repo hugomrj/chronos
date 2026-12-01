@@ -95,7 +95,6 @@ def register_schedule_routes(app):
             if (grado_sel is None
                     or grado_sel.nivel.colegio_id != colegio.id):
                 grado_sel = None
-        cursos_sin_seccion = []
         secciones_nombres = []
         divisiones_por_grado = {}
         if anio:
@@ -104,16 +103,6 @@ def register_schedule_routes(app):
                 if sec.nombre:
                     divisiones_por_grado.setdefault(
                         str(sec.grado_id), []).append(sec.nombre)
-            con_seccion = {sec.grado_id for sec in todos}
-            grados_consulta = Grado.query.join(Grado.nivel).filter(
-                Nivel.colegio_id == colegio.id)
-            if grado_sel:
-                grados_consulta = grados_consulta.filter(
-                    Grado.id == grado_sel.id)
-            cursos_sin_seccion = [
-                g for g in grados_consulta.order_by(Grado.nombre).all()
-                if g.id not in con_seccion
-            ]
 
             consulta = Seccion.query.filter_by(anio_lectivo_id=anio.id) \
                                     .join(Grado)
@@ -134,18 +123,15 @@ def register_schedule_routes(app):
                 if sec.nombre
                 and (not grado_sel or sec.grado_id == grado_sel.id)
             })
-            if seccion_nombre:
-                cursos_sin_seccion = []
 
         planes = PlanEstudio.query.filter_by(
             colegio_id=colegio.id, activo=True)
         if grado_sel:
             planes = planes.filter(PlanEstudio.nivel_id == grado_sel.nivel_id)
         return dict(
-            crumb='Secciones',
+            crumb='Unidades académicas',
             anio=anio,
             items=items,
-            cursos_sin_seccion=cursos_sin_seccion,
             secciones_nombres=secciones_nombres,
             divisiones_por_grado=divisiones_por_grado,
             seccion_filtro=seccion_nombre,
@@ -753,11 +739,13 @@ def register_schedule_routes(app):
                 if item is None or x.id != item.id]
             if nombre is None and otras:
                 errors.append(
-                    'El curso ya tiene secciones. Definí una sección (A, B…).')
+                    'El curso ya tiene secciones. Elegí una letra (A, B…).')
+            if nombre and any((x.nombre or None) == nombre for x in otras):
+                errors.append(f'Ya existe la sección {nombre}.')
             if nombre and any(not x.nombre for x in otras):
                 errors.append(
                     'El curso ya tiene una sección única. Eliminala o ponele '
-                    'una sección antes de agregar otra.')
+                    'una letra antes de agregar otra.')
 
         if errors:
             return render_template('schedule/secciones.html',
@@ -811,7 +799,7 @@ def register_schedule_routes(app):
 
         try:
             db.session.commit()
-            flash('Sección guardada correctamente.', 'success')
+            flash('Unidad académica guardada correctamente.', 'success')
         except IntegrityError:
             db.session.rollback()
             flash('Ya existe una sección con ese nombre en el curso.', 'error')
@@ -922,7 +910,7 @@ def register_schedule_routes(app):
         try:
             db.session.delete(item)
             db.session.commit()
-            flash('Sección eliminada.', 'success')
+            flash('Unidad académica eliminada.', 'success')
         except IntegrityError:
             db.session.rollback()
             flash('No se puede eliminar: la sección tiene horarios generados.', 'error')

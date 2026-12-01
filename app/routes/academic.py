@@ -5,7 +5,7 @@ from sqlalchemy.exc import IntegrityError
 from app.extensions import db
 from app.models import (
     AnioLectivo, AreaConocimiento, Aula, Colegio, Especialidad, Grado, Materia,
-    HorarioCelda, Nivel, PlanEstudio, PlanGrado, PlanMateria,
+    HorarioCelda, Nivel, PlanEstudio, PlanGrado, PlanMateria, ProfesorMateria,
     PlantillaHorario, Seccion, SeccionMateria, Turno,
 )
 from app.utils.helpers import (
@@ -715,11 +715,19 @@ def register_academic_routes(app):
     @login_required
     def materia_eliminar(item_id):
         item = db.get_or_404(Materia, item_id)
-        try:
-            db.session.delete(item)
-            db.session.commit()
-            flash('Materia eliminada.', 'success')
-        except IntegrityError:
-            db.session.rollback()
-            flash('No se puede eliminar: la materia está asignada a profesores o planes.', 'error')
+        usos = []
+        if PlanMateria.query.filter_by(materia_id=item.id).first():
+            usos.append('planes de estudio')
+        if SeccionMateria.query.filter_by(materia_id=item.id).first():
+            usos.append('secciones')
+        if ProfesorMateria.query.filter_by(materia_id=item.id).first():
+            usos.append('profesores')
+        if usos:
+            flash(
+                'No se puede eliminar: la materia está asignada a '
+                + ', '.join(usos) + '.', 'error')
+            return redirect(url_for('materias'))
+        db.session.delete(item)
+        db.session.commit()
+        flash('Materia eliminada.', 'success')
         return redirect(url_for('materias'))
