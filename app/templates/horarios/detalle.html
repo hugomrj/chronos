@@ -166,7 +166,7 @@
   <a class="sec-tab {{ 'on' if seleccionada and s.id == seleccionada.id }}"
      role="tab" aria-selected="{{ 'true' if seleccionada and s.id == seleccionada.id else 'false' }}"
      href="{{ url_for('horario_detalle', version_id=version.id, seccion_id=s.id) }}">
-    {{ s.grado.nombre }} · {{ s.nombre }}
+    {{ s.etiqueta }}
   </a>
   {% endfor %}
 </div>
@@ -175,7 +175,7 @@
 {% if seleccionada %}
 <section class="panel glass" style="margin-bottom: 1rem;">
   <div class="panel-head">
-    <h2>{{ seleccionada.grado.nombre }} · {{ seleccionada.nombre }}</h2>
+    <h2>{{ seleccionada.etiqueta }}</h2>
     <span class="hint">Hacé clic en el lápiz para editar una celda o en “+” para agregar una clase.</span>
   </div>
 

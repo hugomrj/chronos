@@ -17,9 +17,8 @@
     </p>
   </div>
   {% if anio %}
-  <a href="{{ url_for('secciones', nuevo=1, grado_id=grado.id) }}" class="btn btn-primary">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    Nueva sección de {{ grado.nombre }}
+  <a href="{{ url_for('grados', editar=grado.id) }}" class="btn btn-primary">
+    Editar secciones de {{ grado.nombre }}
   </a>
   {% else %}
   <a href="{{ url_for('anios') }}" class="btn btn-primary">Configurar año lectivo</a>
@@ -37,6 +36,7 @@
     <thead>
       <tr>
         <th style="width: 18%;">Sección</th>
+        <th class="c-state">Estado</th>
         <th class="c-state">Turno</th>
         <th>Plan</th>
         <th class="c-state">Horas</th>
@@ -46,24 +46,33 @@
     <tbody>
       {% for s in secciones %}
       {% set total = s.materias|sum(attribute='horas_semanales') %}
-      {% set disp = s.plantilla.bloques|selectattr('tipo', 'equalto', 'clase')|list|length %}
+      {% set disp = (s.plantilla.bloques|selectattr('tipo', 'equalto', 'clase')|list|length) if s.plantilla else 0 %}
+      {% set planificada = s.plan_id and s.turno_id and s.plantilla_id %}
       <tr>
-        <td><b>{{ grado.nombre }} {{ s.nombre }}</b></td>
-        <td class="c-state">{{ s.turno.nombre }}</td>
-        <td>{{ s.plan.nombre }}</td>
+        <td><b>{{ s.etiqueta }}</b></td>
         <td class="c-state">
+          {% if planificada %}<span class="status ok">Planificada</span>
+          {% else %}<span class="status" style="color:var(--warn)">Sin planificar</span>{% endif %}
+        </td>
+        <td class="c-state">{{ s.turno.nombre if s.turno else '—' }}</td>
+        <td>{{ s.plan.nombre if s.plan else '—' }}</td>
+        <td class="c-state">
+          {% if planificada %}
           <span class="status {{ 'ok' if total <= disp else '' }}"
                 {% if total > disp %}style="color: var(--warn)"{% endif %}>
             {{ total }}/{{ disp }} h
           </span>
+          {% else %}—{% endif %}
         </td>
         <td>
           <div class="actions-cell">
+            {% if planificada %}
             <a href="{{ url_for('seccion_plan', seccion_id=s.id) }}" class="btn btn-ghost btn-sm">Plan</a>
-            <a href="{{ url_for('secciones', editar=s.id) }}" class="icon-btn" data-tip="Editar">{{ icon_editar() }}</a>
+            {% endif %}
+            <a href="{{ url_for('secciones', editar=s.id) }}" class="btn btn-ghost btn-sm">{{ 'Planificar' if not planificada else 'Editar' }}</a>
             <button type="button" class="icon-btn danger" data-tip="Eliminar"
                     data-del-url="{{ url_for('seccion_eliminar', seccion_id=s.id) }}"
-                    data-del-name="{{ grado.nombre }} {{ s.nombre }}">{{ icon_eliminar() }}</button>
+                    data-del-name="{{ s.etiqueta }}">{{ icon_eliminar() }}</button>
           </div>
         </td>
       </tr>
@@ -73,7 +82,7 @@
   {% else %}
   {{ empty_state(
        'Este curso todavía no tiene secciones',
-       'Creá la primera sección de ' ~ grado.nombre ~ ': elegí plan, turno y estructura de horario.') }}
+       'Creá las secciones de ' ~ grado.nombre ~ ' desde el formulario del curso.') }}
   {% endif %}
 </section>
 {% endblock %}

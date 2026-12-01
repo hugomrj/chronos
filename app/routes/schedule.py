@@ -4,7 +4,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import (
-    AnioLectivo, AreaConocimiento, Aula, Bloque, Grado, Materia, PlanEstudio,
+    AnioLectivo, AreaConocimiento, Aula, Bloque, Grado, HorarioCelda, Materia,
+    Nivel, PlanEstudio, PlanGrado,
     PlanMateria, PlantillaHorario, Profesor, Seccion, SeccionMateria, Turno,
 )
 from app.utils.helpers import (
@@ -36,6 +37,9 @@ def register_schedule_routes(app):
         if item.anio_lectivo.colegio_id != colegio.id:
             abort(404)
         return item
+
+    def _planificada(seccion):
+        return bool(seccion.plan_id and seccion.turno_id and seccion.plantilla_id)
 
     def _grado(grado_id, colegio):
         item = db.session.get(Grado, grado_id)
@@ -80,23 +84,72 @@ def register_schedule_routes(app):
             recesos=sum(1 for b in bloques if b.tipo == 'receso'),
         )
 
-    def _secciones_ctx(colegio, edit=None, form=None, errors=None):
+    def _secciones_ctx(colegio, edit=None, form=None, errors=None,
+                       grado_id=None, plan_id=None, turno_id=None,
+                       plantilla_id=None, seccion_nombre=None):
         anio = anio_activo(colegio.id)
+        grado_sel = None
         items = []
+        if grado_id:
+            grado_sel = db.session.get(Grado, grado_id)
+            if (grado_sel is None
+                    or grado_sel.nivel.colegio_id != colegio.id):
+                grado_sel = None
+        cursos_sin_seccion = []
+        secciones_nombres = []
         if anio:
-            items = Seccion.query.filter_by(anio_lectivo_id=anio.id) \
-                                  .join(Grado) \
-                                  .order_by(Grado.nombre, Seccion.nombre).all()
+            todos = Seccion.query.filter_by(anio_lectivo_id=anio.id).all()
+            con_seccion = {sec.grado_id for sec in todos}
+            grados_consulta = Grado.query.join(Grado.nivel).filter(
+                Nivel.colegio_id == colegio.id)
+            if grado_sel:
+                grados_consulta = grados_consulta.filter(
+                    Grado.id == grado_sel.id)
+            cursos_sin_seccion = [
+                g for g in grados_consulta.order_by(Grado.nombre).all()
+                if g.id not in con_seccion
+            ]
+
+            consulta = Seccion.query.filter_by(anio_lectivo_id=anio.id) \
+                                    .join(Grado)
+            if grado_sel:
+                consulta = consulta.filter(Seccion.grado_id == grado_sel.id)
+            if plan_id:
+                consulta = consulta.filter(Seccion.plan_id == plan_id)
+            if turno_id:
+                consulta = consulta.filter(Seccion.turno_id == turno_id)
+            if plantilla_id:
+                consulta = consulta.filter(Seccion.plantilla_id == plantilla_id)
+            if seccion_nombre:
+                consulta = consulta.filter(Seccion.nombre == seccion_nombre)
+            items = consulta.order_by(Grado.nombre, Seccion.nombre).all()
+
+            secciones_nombres = sorted({
+                sec.nombre for sec in todos
+                if (not grado_sel or sec.grado_id == grado_sel.id)
+            })
+            if seccion_nombre:
+                cursos_sin_seccion = []
+
+        planes = PlanEstudio.query.filter_by(
+            colegio_id=colegio.id, activo=True)
+        if grado_sel:
+            planes = planes.filter(PlanEstudio.nivel_id == grado_sel.nivel_id)
         return dict(
             crumb='Secciones',
             anio=anio,
             items=items,
+            cursos_sin_seccion=cursos_sin_seccion,
+            secciones_nombres=secciones_nombres,
+            seccion_filtro=seccion_nombre,
             grados=Grado.query.join(Grado.nivel)
                               .filter_by(colegio_id=colegio.id)
                               .order_by(Grado.nombre).all(),
-            planes=PlanEstudio.query.filter_by(
-                colegio_id=colegio.id, activo=True
-            ).order_by(PlanEstudio.nombre).all(),
+            planes=planes.order_by(PlanEstudio.nombre).all(),
+            grado_sel=grado_sel,
+            plan_filtro=plan_id,
+            turno_filtro=turno_id,
+            plantilla_filtro=plantilla_id,
             turnos=Turno.query.filter_by(colegio_id=colegio.id)
                                .order_by(Turno.nombre).all(),
             aulas=Aula.query.filter_by(colegio_id=colegio.id, activa=True)
@@ -164,7 +217,6 @@ def register_schedule_routes(app):
             gm_map=gm_map,
             total_horas=total,
             disponible=disponible,
-            meta_nivel=seccion.grado.nivel.horas_semanales,
             materias=[
                 m for m in Materia.query.filter_by(
                     colegio_id=seccion.anio_lectivo.colegio_id,
@@ -598,8 +650,37 @@ def register_schedule_routes(app):
             if edit and edit.anio_lectivo.colegio_id != colegio.id:
                 edit = None
 
+        grado_id = request.args.get('grado_id', type=int)
         return render_template('schedule/secciones.html',
-                               **_secciones_ctx(colegio, edit=edit))
+                               **_secciones_ctx(
+                                   colegio, edit=edit, grado_id=grado_id,
+                                   plan_id=request.args.get('plan_id', type=int),
+                                   turno_id=request.args.get('turno_id', type=int),
+                                   plantilla_id=request.args.get(
+                                       'plantilla_id', type=int),
+                                   seccion_nombre=request.args.get('seccion')))
+
+    @app.route('/secciones/crear/<int:grado_id>', methods=['POST'])
+    @login_required
+    def seccion_crear_implicita(grado_id):
+        """Crea la sección A de un curso que todavía no tiene ninguna."""
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        anio = anio_activo(colegio.id)
+        if not anio:
+            flash('Activá un año lectivo antes de crear secciones.', 'warning')
+            return redirect(url_for('anios'))
+        grado = _grado(grado_id, colegio)
+        seccion = Seccion.query.filter_by(
+            anio_lectivo_id=anio.id, grado_id=grado.id).first()
+        if seccion is None:
+            seccion = Seccion(
+                anio_lectivo_id=anio.id, grado_id=grado.id, nombre='A')
+            db.session.add(seccion)
+            db.session.commit()
+            flash(f'Se creó la sección A de {grado.nombre}.', 'success')
+        return redirect(url_for('secciones', editar=seccion.id))
 
     @app.route('/secciones/guardar', methods=['POST'])
     @login_required
@@ -648,14 +729,19 @@ def register_schedule_routes(app):
             errors.append('Seleccioná un grado o curso válido.')
         if not plan:
             errors.append('Seleccioná un plan válido.')
-        elif grado and plan not in grado.planes:
-            errors.append('El plan no pertenece al curso elegido.')
+        elif grado and plan.nivel_id != grado.nivel_id:
+            errors.append('El plan pertenece a otro nivel.')
         if not turno:
             errors.append('Seleccioná un turno válido.')
         if not plantilla:
             errors.append('Seleccioná una plantilla de horario.')
         elif turno and plantilla.turno_id != turno.id:
             errors.append('La plantilla debe pertenecer al turno elegido.')
+        if (item and item.plan_id and plan and item.plan_id != plan.id
+                and HorarioCelda.query.filter_by(seccion_id=item.id).first()):
+            errors.append(
+                'La sección ya tiene horario generado. Eliminá esa versión '
+                'antes de cambiarle el plan.')
 
         if errors:
             return render_template('schedule/secciones.html',
@@ -663,7 +749,14 @@ def register_schedule_routes(app):
                                                      form=request.form,
                                                      errors=errors))
 
+        # Al planificar una sección, el plan puede no incluir todavía el curso.
+        if plan and grado and plan not in grado.planes:
+            db.session.add(PlanGrado(plan_id=plan.id, grado_id=grado.id))
+            db.session.flush()
+
         creada = item is None
+        plan_anterior = item.plan_id if item else None
+        cambio_plan = bool(plan_anterior and plan_anterior != plan.id)
         if item is None:
             item = Seccion(anio_lectivo_id=anio.id, grado_id=grado.id,
                            plan_id=plan.id,
@@ -683,7 +776,12 @@ def register_schedule_routes(app):
 
         db.session.flush()
 
-        if creada:
+        if item.materias and cambio_plan:
+            for sm in list(item.materias):
+                db.session.delete(sm)
+            db.session.flush()
+
+        if creada or cambio_plan or not item.materias:
             for gm in PlanMateria.query.filter_by(
                     plan_id=plan.id, grado_id=grado.id).all():
                 db.session.add(SeccionMateria(
@@ -699,8 +797,12 @@ def register_schedule_routes(app):
             flash('Sección guardada correctamente.', 'success')
         except IntegrityError:
             db.session.rollback()
-            flash('Ya existe una sección con ese nombre para el grado y turno.', 'error')
+            flash('Ya existe una sección con ese nombre en el curso.', 'error')
             return redirect(url_for('secciones'))
+
+        if not item.materias:
+            flash('La sección quedó sin materias: el plan no tiene materias '
+                  'cargadas para este curso.', 'warning')
 
         total = sum(sm.horas_semanales for sm in item.materias)
         if total > _clase_count(item.plantilla):
@@ -711,6 +813,87 @@ def register_schedule_routes(app):
             )
 
         return redirect(url_for('secciones'))
+
+    @app.route('/secciones/planificar', methods=['POST'])
+    @login_required
+    def secciones_planificar():
+        """Asigna la misma planificación a varias secciones a la vez."""
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        anio = anio_activo(colegio.id)
+        if not anio:
+            flash('Activá un año lectivo antes de planificar.', 'warning')
+            return redirect(url_for('anios'))
+
+        ids = [parse_int(x) for x in request.form.getlist('seccion_ids')]
+        ids = [x for x in ids if x]
+        plan = db.session.get(PlanEstudio, parse_int(request.form.get('plan_id')))
+        turno = db.session.get(Turno, parse_int(request.form.get('turno_id')))
+        plantilla = db.session.get(PlantillaHorario,
+                                   parse_int(request.form.get('plantilla_id')))
+        aula = db.session.get(Aula, parse_int(request.form.get('aula_base_id')))
+
+        if not ids:
+            flash('Seleccioná al menos una sección.', 'warning')
+            return redirect(url_for('secciones'))
+        if not plan or not turno or not plantilla:
+            flash('Elegí plan, turno y estructura para las seleccionadas.', 'warning')
+            return redirect(url_for('secciones'))
+        if (plan.colegio_id != colegio.id or turno.colegio_id != colegio.id
+                or plantilla.colegio_id != colegio.id
+                or plantilla.turno_id != turno.id):
+            flash('Los datos elegidos no pertenecen al colegio o al turno.', 'error')
+            return redirect(url_for('secciones'))
+
+        secciones = Seccion.query.join(Grado).join(Nivel).filter(
+            Seccion.id.in_(ids),
+            Seccion.anio_lectivo_id == anio.id,
+            Nivel.colegio_id == colegio.id,
+        ).all()
+
+        planificadas = 0
+        omitidas = 0
+        for seccion in secciones:
+            if plan.nivel_id != seccion.grado.nivel_id:
+                omitidas += 1
+                continue
+            con_celdas = HorarioCelda.query.filter_by(
+                seccion_id=seccion.id).first()
+            if con_celdas and seccion.plan_id != plan.id:
+                omitidas += 1
+                continue
+            if plan not in seccion.grado.planes:
+                db.session.add(PlanGrado(
+                    plan_id=plan.id, grado_id=seccion.grado_id))
+                db.session.flush()
+            seccion.plan_id = plan.id
+            seccion.especialidad_id = plan.especialidad_id
+            seccion.turno_id = turno.id
+            seccion.plantilla_id = plantilla.id
+            seccion.aula_base_id = (
+                aula.id if aula and colegio.usa_aulas else seccion.aula_base_id)
+            db.session.flush()
+            if not con_celdas:
+                for sm in list(seccion.materias):
+                    db.session.delete(sm)
+                db.session.flush()
+                for gm in PlanMateria.query.filter_by(
+                        plan_id=plan.id, grado_id=seccion.grado_id).all():
+                    db.session.add(SeccionMateria(
+                        seccion_id=seccion.id, materia_id=gm.materia_id,
+                        horas_semanales=gm.horas_semanales,
+                        max_bloques_por_dia=gm.max_bloques_por_dia,
+                        requiere_bloque_doble=gm.requiere_bloque_doble,
+                    ))
+            planificadas += 1
+
+        db.session.commit()
+        flash(f'{planificadas} sección(es) planificadas.', 'success')
+        if omitidas:
+            flash(f'{omitidas} sección(es) no se pudieron planificar.', 'warning')
+        grado_filtro = request.form.get('grado_filtro', type=int)
+        return redirect(url_for('secciones', grado_id=grado_filtro))
 
     @app.route('/secciones/<int:seccion_id>/eliminar', methods=['POST'])
     @login_required
@@ -738,6 +921,9 @@ def register_schedule_routes(app):
         if not colegio:
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
+        if not _planificada(seccion):
+            flash('Planificá la sección antes de cargar sus materias.', 'warning')
+            return redirect(url_for('secciones', editar=seccion.id))
 
         edit = None
         sm_id = request.args.get('editar', type=int)
@@ -756,6 +942,9 @@ def register_schedule_routes(app):
         if not colegio:
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
+        if not _planificada(seccion):
+            flash('Planificá la sección antes de cargar sus materias.', 'warning')
+            return redirect(url_for('secciones', editar=seccion.id))
 
         sm_id = request.form.get('sm_id', type=int)
         edit = db.session.get(SeccionMateria, sm_id) if sm_id else None
@@ -868,6 +1057,9 @@ def register_schedule_routes(app):
         if not colegio:
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
+        if not _planificada(seccion):
+            flash('Planificá la sección antes de quitar materias.', 'warning')
+            return redirect(url_for('secciones', editar=seccion.id))
         item = db.session.get(SeccionMateria, sm_id)
         if not item or item.seccion_id != seccion.id:
             abort(404)
@@ -888,6 +1080,9 @@ def register_schedule_routes(app):
         if not colegio:
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
+        if not _planificada(seccion):
+            flash('Planificá la sección antes de sincronizar.', 'warning')
+            return redirect(url_for('secciones', editar=seccion.id))
 
         creados = actualizados = 0
         for gm in PlanMateria.query.filter_by(

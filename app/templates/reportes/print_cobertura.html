@@ -31,7 +31,7 @@
 <table>
   <tr><th>Sección</th><th>Nivel</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th><th class="num">%</th></tr>
   {% for f in datos.secciones %}
-  <tr><td>{{ f.seccion.grado.nombre }} · {{ f.seccion.nombre }}</td>
+  <tr><td>{{ f.seccion.etiqueta }}</td>
       <td>{{ f.seccion.grado.nivel.nombre }}</td>
       <td class="num">{{ f.plan }}</td><td class="num">{{ f.asignadas }}</td>
       <td class="num {% if f.faltan %}warn{% endif %}">{{ f.faltan }}</td>
@@ -64,7 +64,7 @@
 <table>
   <tr><th>Sección</th><th>Materia</th><th>Área</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th></tr>
   {% for f in datos.sin_cubrir %}
-  <tr><td>{{ f.seccion.grado.nombre }} · {{ f.seccion.nombre }}</td>
+  <tr><td>{{ f.seccion.etiqueta }}</td>
       <td>{{ f.materia.nombre }}</td>
       <td>{{ f.area.nombre if f.area else 'Sin área' }}</td>
       <td class="num">{{ f.plan }}</td><td class="num">{{ f.asignadas }}</td>

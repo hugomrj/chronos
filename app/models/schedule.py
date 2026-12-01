@@ -5,18 +5,18 @@ from app.models.base import BaseModel
 class Seccion(BaseModel):
     __tablename__ = 'seccion'
     __table_args__ = (
-        db.UniqueConstraint('anio_lectivo_id', 'grado_id', 'turno_id', 'nombre',
-                            'plan_id', name='uq_seccion_anio_grado_turno_nombre'),
+        db.UniqueConstraint('anio_lectivo_id', 'grado_id', 'nombre',
+                            name='uq_seccion_anio_grado_nombre'),
     )
 
     anio_lectivo_id = db.Column(db.Integer, db.ForeignKey('anio_lectivo.id'), nullable=False)
     grado_id = db.Column(db.Integer, db.ForeignKey('grado.id'), nullable=False)
-    plan_id = db.Column(db.Integer, db.ForeignKey('plan_estudio.id'), nullable=False)
+    plan_id = db.Column(db.Integer, db.ForeignKey('plan_estudio.id'))
     especialidad_id = db.Column(db.Integer, db.ForeignKey('especialidad.id'))
-    turno_id = db.Column(db.Integer, db.ForeignKey('turno.id'), nullable=False)
+    turno_id = db.Column(db.Integer, db.ForeignKey('turno.id'))
     nombre = db.Column(db.Text, nullable=False)
     aula_base_id = db.Column(db.Integer, db.ForeignKey('aula.id'))
-    plantilla_id = db.Column(db.Integer, db.ForeignKey('plantilla_horario.id'), nullable=False)
+    plantilla_id = db.Column(db.Integer, db.ForeignKey('plantilla_horario.id'))
 
     anio_lectivo = db.relationship('AnioLectivo', back_populates='secciones')
     grado = db.relationship('Grado', backref='secciones')
@@ -29,6 +29,21 @@ class Seccion(BaseModel):
         'SeccionMateria', back_populates='seccion',
         cascade='all, delete-orphan'
     )
+
+    @property
+    def es_curso_unico(self):
+        """True si el curso tiene una sola sección en el año."""
+        return Seccion.query.filter_by(
+            anio_lectivo_id=self.anio_lectivo_id,
+            grado_id=self.grado_id,
+        ).count() <= 1
+
+    @property
+    def etiqueta(self):
+        """Nombre visible: el curso si es único, o curso + sección."""
+        if self.es_curso_unico:
+            return self.grado.nombre
+        return f'{self.grado.nombre} · {self.nombre}'
 
     def __repr__(self):
         return f'<Seccion {self.nombre}>'

@@ -40,7 +40,6 @@ from app.models import (
 ANIO = 2026
 NIVEL = 'Educación Media'
 CURSO = '1°'
-HORAS_NIVEL = 40
 TURNO = 'Doble escolaridad'
 ESTRUCTURA = 'Doble escolaridad'
 SECCIONES = ['A', 'B', 'C', 'D']
@@ -121,7 +120,6 @@ def obtener_nivel(colegio):
     if nivel is None:
         nivel = Nivel(colegio_id=colegio.id, nombre=NIVEL)
         db.session.add(nivel)
-    nivel.horas_semanales = HORAS_NIVEL
     db.session.flush()
     return nivel
 
@@ -379,7 +377,7 @@ def main():
         print('Datos mínimos cargados:')
         print(f'  Colegio:    {colegio.nombre} (sin aulas)')
         print(f'  Año:        {anio.nombre} (activo)')
-        print(f'  Nivel:      {nivel.nombre} · {nivel.horas_semanales} h semanales')
+        print(f'  Nivel:      {nivel.nombre}')
         print(f'  Curso:      {grado.nombre}')
         print(f'  Secciones:  {", ".join(s.nombre for s in secciones)}')
         print(f'  Plan:       {plan.nombre}')

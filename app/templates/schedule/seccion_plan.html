@@ -29,36 +29,6 @@
   </div>
 </div>
 
-{% if meta_nivel %}
-{% if total_horas < meta_nivel %}
-<div class="plan-warning">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
-  <div>
-    <b>No se cumple la carga del nivel.</b>
-    {{ seccion.grado.nivel.nombre }} define {{ meta_nivel }} h semanales y el plan suma
-    {{ total_horas }} h. Faltan <b>{{ meta_nivel - total_horas }} h</b>.
-  </div>
-</div>
-{% elif total_horas > meta_nivel %}
-<div class="plan-warning">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
-  <div>
-    <b>El plan supera la carga del nivel.</b>
-    {{ seccion.grado.nivel.nombre }} define {{ meta_nivel }} h semanales y el plan suma
-    {{ total_horas }} h. Excede en <b>{{ total_horas - meta_nivel }} h</b>.
-  </div>
-</div>
-{% else %}
-<div class="plan-warning" style="border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 10%, var(--panel));">
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
-  <div>
-    <b>Cumple la carga del nivel.</b>
-    {{ seccion.grado.nivel.nombre }} define {{ meta_nivel }} h y el plan suma {{ total_horas }} h.
-  </div>
-</div>
-{% endif %}
-{% endif %}
-
 {% if disponible == 0 %}
 <div class="plan-warning">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>

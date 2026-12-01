@@ -14,45 +14,19 @@
 </section>
 {% endif %}
 
-{% macro fila_seccion(n='', plan_sel='', turno_sel='', plant_sel='', aula_sel='', sec_id='', bloqueado=false) %}
-{% set plan_def = plan_sel or (planes[0].id if planes|length == 1 else '') %}
-{% set turno_def = turno_sel or (turnos[0].id if turnos|length == 1 else '') %}
-{% set plant_def = plant_sel or (plantillas[0].id if plantillas|length == 1 else '') %}
-<div class="sec-row {{ 'sec-locked' if bloqueado }}" {% if bloqueado %}title="La sección ya tiene horario: plan, turno y estructura quedan fijos."{% endif %}>
+{% macro fila_seccion(n='', sec_id='') %}
+{% set rel = secciones_relacion.get(sec_id, {}) if sec_id and secciones_relacion is defined else {} %}
+<div class="sec-chip">
   <input type="hidden" name="sec_id" value="{{ sec_id }}">
-  <input class="input sec-nombre" name="sec_nombre" type="text" maxlength="12"
+  <input class="sec-nombre" name="sec_nombre" type="text" maxlength="30"
+         size="{{ [n|length + 2, 4]|max }}"
          placeholder="A" value="{{ n }}" aria-label="Nombre de la sección">
-  <select class="input vanilla-select sec-plan" name="sec_plan" aria-label="Plan" {{ 'disabled' if bloqueado }}>
-    <option value="">Plan…</option>
-    {% for p in planes %}
-    <option value="{{ p.id }}" {{ 'selected' if (plan_def|string) == (p.id|string) }}>{{ p.nombre }} · {{ p.nivel.nombre }}</option>
-    {% endfor %}
-  </select>
-  <select class="input vanilla-select sec-turno" name="sec_turno" aria-label="Turno" {{ 'disabled' if bloqueado }}>
-    <option value="">Turno…</option>
-    {% for t in turnos %}
-    <option value="{{ t.id }}" {{ 'selected' if (turno_def|string) == (t.id|string) }}>{{ t.nombre }}</option>
-    {% endfor %}
-  </select>
-  <select class="input vanilla-select sec-plantilla" name="sec_plantilla" aria-label="Estructura" {{ 'disabled' if bloqueado }}>
-    <option value="">Estructura…</option>
-    {% for ph in plantillas %}
-    <option value="{{ ph.id }}" data-turno="{{ ph.turno_id }}" {{ 'selected' if (plant_def|string) == (ph.id|string) }}>{{ ph.nombre }}</option>
-    {% endfor %}
-  </select>
-  {% if colegio_actual.usa_aulas %}
-  <select class="input vanilla-select sec-aula" name="sec_aula" aria-label="Aula base" {{ 'disabled' if bloqueado }}>
-    <option value="">Sin aula base</option>
-    {% for a in aulas %}
-    <option value="{{ a.id }}" {{ 'selected' if (aula_sel|string) == (a.id|string) }}>{{ a.nombre }}</option>
-    {% endfor %}
-  </select>
-  {% endif %}
-  {% if not sec_id %}
-  <button type="button" class="icon-btn danger sec-del" data-tip="Quitar">×</button>
-  {% else %}
-  <span class="sec-lock" title="Con horario generado">fija</span>
-  {% endif %}
+  <button type="button" class="sec-chip-del {{ 'sec-del-existing' if sec_id else '' }}"
+          data-tip="Quitar" aria-label="Quitar sección"
+          {% if sec_id %}data-id="{{ sec_id }}" data-nombre="{{ n }}"
+          data-horario="{{ '1' if rel.horario else '0' }}"
+          data-materias="{{ rel.materias or 0 }}"
+          data-plan="{{ '1' if rel.plan else '0' }}"{% endif %}>×</button>
 </div>
 {% endmacro %}
 
@@ -101,47 +75,47 @@
     <div class="sec-block">
       <label class="block-label">Secciones del año {{ anio.nombre }}</label>
       <div class="hint" style="margin-bottom:.5rem">
-        Podés crear las divisiones ahora (A, B, C…). Si el año tiene un solo plan,
-        turno y estructura, se precargan.
+        Solo definí las secciones que existen (A, B, C…). El plan, turno y
+        estructura se asignan después en Planificar secciones.
       </div>
 
-      <div class="sec-head">
-        <span>Sección</span>
-        <span>Plan de estudios</span>
-        <span>Turno</span>
-        <span>Estructura de horario</span>
-        {% if colegio_actual.usa_aulas %}<span>Aula base</span>{% endif %}
-        <span></span>
-      </div>
-      <div id="secRows">
+      <div class="sec-chips-wrap">
+      <div id="secRows" class="sec-rows-inline">
         {% if form and form.getlist is defined and form.getlist('sec_nombre') %}
           {% set ns = form.getlist('sec_nombre') %}
-          {% set ps = form.getlist('sec_plan') %}
-          {% set ts = form.getlist('sec_turno') %}
-          {% set phs = form.getlist('sec_plantilla') %}
-          {% set as_ = form.getlist('sec_aula') %}
           {% set ids = form.getlist('sec_id') %}
           {% for i in range(ns|length) %}
-            {% set sid = ids[i] if i < ids|length else '' %}
-            {{ fila_seccion(ns[i], ps[i] if i < ps|length else '',
-                            ts[i] if i < ts|length else '',
-                            phs[i] if i < phs|length else '',
-                            as_[i] if i < as_|length else '',
-                            sid, (sid|int) in con_horario if sid else false) }}
+            {% if ns[i]|trim %}
+            {{ fila_seccion(ns[i], ids[i] if i < ids|length else '') }}
+            {% endif %}
           {% endfor %}
         {% else %}
-          {% for sec in secciones_actuales %}
-            {{ fila_seccion(sec.nombre, sec.plan_id, sec.turno_id,
-                            sec.plantilla_id, sec.aula_base_id or '',
-                            sec.id, sec.id in con_horario) }}
-          {% endfor %}
-          {{ fila_seccion() }}
+          {% if secciones_actuales|length == 1 %}
+            {% set unica = secciones_actuales[0] %}
+            {% set rel_unica = secciones_relacion.get(unica.id, {}) %}
+            <div class="sec-single-note">
+              <span>Curso único</span>
+              <button type="button" class="sec-chip-del sec-del-existing"
+                      data-tip="Quitar" aria-label="Quitar sección"
+                      data-id="{{ unica.id }}" data-nombre="{{ unica.nombre }}"
+                      data-horario="{{ '1' if rel_unica.horario else '0' }}"
+                      data-materias="{{ rel_unica.materias or 0 }}"
+                      data-plan="{{ '1' if rel_unica.plan else '0' }}">×</button>
+            </div>
+            <input type="hidden" name="sec_id" value="{{ unica.id }}">
+            <input type="hidden" name="sec_nombre" value="{{ unica.nombre }}">
+          {% else %}
+            {% for sec in secciones_actuales %}
+              {{ fila_seccion(sec.nombre, sec.id) }}
+            {% endfor %}
+          {% endif %}
         {% endif %}
       </div>
-      <template id="secTpl">{{ fila_seccion() }}</template>
-      <button type="button" id="addSec" class="btn btn-ghost btn-sm" style="margin-top:.5rem">
+      <button type="button" id="addSec" class="sec-add-chip">
         + Agregar sección
       </button>
+      </div>
+      <template id="secTpl">{{ fila_seccion() }}</template>
     </div>
     {% else %}
     <div class="hint" style="margin-top:.75rem">
@@ -151,7 +125,7 @@
     {% endif %}
 
     <div class="form-actions">
-      <button class="btn btn-primary" type="submit">{{ 'Guardar cambios' if edit else 'Crear grado / curso' }}</button>
+      <button class="btn btn-primary" type="submit">{{ 'Guardar curso y secciones' if edit else 'Crear curso y secciones' }}</button>
       <a class="btn btn-ghost" href="{{ url_for('grados') }}">Cancelar</a>
     </div>
   </form>
@@ -176,9 +150,10 @@
   <table>
     <thead>
       <tr>
-        <th style="width: 32%;">Grado / Curso</th>
-        <th style="width: 26%;">Nivel</th>
+        <th style="width: 24%;">Grado / Curso</th>
+        <th style="width: 22%;">Nivel</th>
         <th class="c-state">Especialidad</th>
+        <th>Secciones</th>
         <th style="width: 150px; text-align: right;">Acciones</th>
       </tr>
     </thead>
@@ -191,6 +166,18 @@
           {% if g.especialidad %}
             {{ g.especialidad.nombre }}
           {% else %}—{% endif %}
+        </td>
+        <td>
+          {% set secciones = secciones_por_grado.get(g.id, []) %}
+          {% if secciones|length == 1 %}
+            <span class="hint">Curso único</span>
+          {% elif secciones %}
+            <div class="pills">
+              {% for d in secciones %}
+              <span class="status">{{ d.nombre }}</span>
+              {% endfor %}
+            </div>
+          {% endif %}
         </td>
         <td>
           <div class="actions-cell">
@@ -206,15 +193,67 @@
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('Todavía no hay grados', 'Creá los grados de cada nivel para poder armar las secciones y su plan de estudios.') }}
+  {{ empty_state('Todavía no hay grados', 'Creá los grados de cada nivel para poder armar sus secciones y su plan de estudios.') }}
   {% endif %}
 </section>
 {% endif %}
+
+<div class="ov" id="ovSec">
+  <div class="modal glass-deep">
+    <h3 id="secTitle">Eliminar sección</h3>
+    <p class="sub-t" id="secText"></p>
+    <div class="modal-foot">
+      <button class="btn btn-ghost" type="button" id="secCancel">Cancelar</button>
+      <button class="btn btn-danger" type="button" id="secOk">Eliminar</button>
+    </div>
+  </div>
+</div>
 
 <script>
 (function () {
   const cont = document.getElementById('secRows');
   if (!cont) return;
+
+  const ovSec = document.getElementById('ovSec');
+  const secTitle = document.getElementById('secTitle');
+  const secText = document.getElementById('secText');
+  const secOk = document.getElementById('secOk');
+  const secCancel = document.getElementById('secCancel');
+  let accionPendiente = null;
+
+  function cerrarModalSeccion() {
+    ovSec.classList.remove('show');
+    accionPendiente = null;
+  }
+  function abrirModalSeccion(titulo, texto, boton, accion, peligro) {
+    secTitle.textContent = titulo;
+    secText.textContent = texto;
+    secOk.textContent = boton;
+    secOk.className = 'btn ' + (peligro ? 'btn-danger' : 'btn-primary');
+    accionPendiente = accion;
+    ovSec.classList.add('show');
+  }
+  if (secOk) secOk.addEventListener('click', () => {
+    const accion = accionPendiente;
+    cerrarModalSeccion();
+    if (accion) accion();
+  });
+  if (secCancel) secCancel.addEventListener('click', cerrarModalSeccion);
+  if (ovSec) ovSec.addEventListener('click', e => {
+    if (e.target === ovSec) cerrarModalSeccion();
+  });
+
+  function marcarParaEliminar(row, del) {
+    const hidden = document.createElement('input');
+    hidden.type = 'hidden';
+    hidden.name = 'sec_eliminar';
+    hidden.value = del.dataset.id;
+    row.appendChild(hidden);
+    row.classList.add('sec-chip-removed');
+    const input = row.querySelector('.sec-nombre');
+    if (input) input.disabled = true;
+    del.disabled = true;
+  }
 
   function filtrarPlantillas(row) {
     const turno = row.querySelector('.sec-turno');
@@ -235,15 +274,49 @@
     if (plantilla._vanilla) plantilla._vanilla.refresh();
   }
 
+  function prepararBoton(del, row) {
+      if (!del.classList.contains('sec-del-existing')) {
+        del.addEventListener('click', () => {
+          row.remove();
+        });
+        return;
+      }
+      del.addEventListener('click', () => {
+        const nombre = del.dataset.nombre || 'esta sección';
+        const materias = parseInt(del.dataset.materias || '0', 10);
+
+        if (del.dataset.horario === '1') {
+          abrirModalSeccion(
+            'No se puede eliminar',
+            'La sección ' + nombre + ' tiene horario generado. ' +
+            'Eliminá primero esa versión en Horarios.',
+            'Entendido', null, false);
+          return;
+        }
+
+        const conDatos = del.dataset.plan === '1' || materias > 0;
+        abrirModalSeccion(
+          'Eliminar sección ' + nombre,
+          conDatos
+            ? 'Tiene plan o materias asignadas. También se eliminarán sus materias.'
+            : '¿Querés eliminar esta sección?',
+          conDatos ? 'Eliminar sección' : 'Eliminar',
+          () => marcarParaEliminar(row, del),
+          true);
+      });
+  }
+
   function preparar(row) {
     const turno = row.querySelector('.sec-turno');
     if (turno) turno.addEventListener('change', () => filtrarPlantillas(row));
-    const del = row.querySelector('.sec-del');
-    if (del) del.addEventListener('click', () => row.remove());
+    row.querySelectorAll('.sec-chip-del').forEach(del => prepararBoton(del, row));
     filtrarPlantillas(row);
   }
 
-  cont.querySelectorAll('.sec-row').forEach(preparar);
+  cont.querySelectorAll('.sec-chip').forEach(preparar);
+  cont.querySelectorAll('.sec-single-note').forEach(note => {
+    note.querySelectorAll('.sec-chip-del').forEach(del => prepararBoton(del, note));
+  });
 
   const tpl = document.getElementById('secTpl');
   const add = document.getElementById('addSec');

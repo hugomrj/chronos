@@ -30,7 +30,7 @@
     {% for d in g.dias %}
     {% set c = f.por_dia.get(d) %}
     <td>{% if c %}<div class="materia">{{ c.seccion_materia.materia.nombre }}</div>
-        <div class="sub">{{ c.seccion_materia.seccion.grado.nombre }} · {{ c.seccion_materia.seccion.nombre }}</div>
+        <div class="sub">{{ c.seccion_materia.seccion.etiqueta }}</div>
         {% if colegio.usa_aulas and c.aula %}<div class="sub">{{ c.aula.nombre }}</div>{% endif %}
         {% elif f.tipo == 'receso' %}<div class="sub">Receso</div>{% endif %}</td>
     {% endfor %}
@@ -39,7 +39,7 @@
 </table>
 {% endfor %}
 {% else %}
-<h1>Horario de {{ datos.seccion.grado.nombre }} · {{ datos.seccion.nombre }}</h1>
+<h1>Horario de {{ datos.seccion.etiqueta }}</h1>
 <div class="meta">{{ colegio.nombre }} · {{ datos.version.nombre }} · {{ datos.total }} hora(s)</div>
 <table>
   <tr><th class="hora">Hora</th>

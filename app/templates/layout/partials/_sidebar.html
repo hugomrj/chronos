@@ -23,7 +23,7 @@
 
     {% set estructura_visible = current_user.puede_ver('anios')
        or current_user.puede_ver('niveles') or current_user.puede_ver('especialidades')
-       or current_user.puede_ver('grados') or current_user.puede_ver('secciones')
+       or current_user.puede_ver('grados')
        or current_user.puede_ver('areas')
        or current_user.puede_ver('materias') or current_user.puede_ver('planes')
        or current_user.puede_ver('turnos') or current_user.puede_ver('aulas') %}
@@ -54,9 +54,6 @@
         {% endif %}
         {% if current_user.puede_ver('grados') %}
         <a href="/grados" class="sub-item {{ 'active' if request.path.startswith('/grados') }}"><span>Grado / Curso</span></a>
-        {% endif %}
-        {% if current_user.puede_ver('secciones') %}
-        <a href="/secciones" class="sub-item {{ 'active' if request.path.startswith('/secciones') }}"><span>Secciones</span></a>
         {% endif %}
         {% if current_user.puede_ver('areas') %}
         <a href="/areas" class="sub-item {{ 'active' if request.path.startswith('/areas') }}"><span>Áreas</span></a>
@@ -97,9 +94,10 @@
 
     <div class="nav-label">Horarios</div>
 
-    {% set horarios_activo = request.path.startswith('/plantillas')
+    {% set horarios_activo = request.path.startswith('/secciones')
+       or request.path.startswith('/plantillas')
        or request.path.startswith('/horarios') or request.path.startswith('/reglas') %}
-    {% if current_user.puede_ver('plantillas')
+    {% if current_user.puede_ver('secciones') or current_user.puede_ver('plantillas')
        or current_user.puede_ver('reglas') or current_user.puede_ver('horarios') %}
     <div class="group {{ 'open' if horarios_activo }}">
       <button class="group-btn" data-group>
@@ -110,6 +108,9 @@
       <div class="sub"><div class="sub-inner">
         {% if current_user.puede_ver('plantillas') %}
         <a href="/plantillas" class="sub-item {{ 'active' if request.path.startswith('/plantillas') }}"><span>Estructura de horarios</span></a>
+        {% endif %}
+        {% if current_user.puede_ver('secciones') %}
+        <a href="/secciones" class="sub-item {{ 'active' if request.path.startswith('/secciones') }}"><span>Planificar secciones</span></a>
         {% endif %}
         {% if current_user.puede_ver('reglas') %}
         <a href="/reglas" class="sub-item {{ 'active' if request.path.startswith('/reglas') }}"><span>Reglas</span></a>

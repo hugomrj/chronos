@@ -140,8 +140,11 @@ def register_horarios_routes(app):
         secciones = Seccion.query.filter_by(
             anio_lectivo_id=anio.id, turno_id=turno.id
         ).all()
+        secciones = [s for s in secciones if s.plan_id and s.plantilla_id]
         if not secciones:
-            flash(f'El turno {turno.nombre} no tiene secciones cargadas.', 'warning')
+            flash(
+                f'El turno {turno.nombre} no tiene secciones planificadas.',
+                'warning')
             return redirect(url_for('horarios'))
 
         # Las secciones copian el plan al crearse. Si el plan cambió después,

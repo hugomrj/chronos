@@ -35,7 +35,6 @@ CREATE TABLE nivel (
   id         serial PRIMARY KEY,
   colegio_id int  NOT NULL REFERENCES colegio(id),
   nombre     text NOT NULL,                -- Inicial, Primaria, Secundaria
-  horas_semanales int CHECK (horas_semanales IS NULL OR horas_semanales >= 0),
   UNIQUE (colegio_id, nombre)
 );
 
@@ -155,13 +154,13 @@ CREATE TABLE seccion (
   id               serial PRIMARY KEY,
   anio_lectivo_id  int  NOT NULL REFERENCES anio_lectivo(id),
   grado_id         int  NOT NULL REFERENCES grado(id),
-  plan_id          int  NOT NULL REFERENCES plan_estudio(id),
+  plan_id          int  REFERENCES plan_estudio(id),
   especialidad_id  int  REFERENCES especialidad(id),
-  turno_id         int  NOT NULL REFERENCES turno(id),
+  turno_id         int  REFERENCES turno(id),
   nombre           text NOT NULL,          -- 'A', 'B'
   aula_base_id     int  REFERENCES aula(id),
-  plantilla_id     int  NOT NULL REFERENCES plantilla_horario(id),
-  UNIQUE (anio_lectivo_id, grado_id, turno_id, nombre, plan_id)
+  plantilla_id     int  REFERENCES plantilla_horario(id),
+  UNIQUE (anio_lectivo_id, grado_id, nombre)
 );
 
 -- Plan de materias por plan y curso

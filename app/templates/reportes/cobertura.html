@@ -59,9 +59,9 @@
     <tbody>
       {% for f in datos.secciones %}
       <tr>
-        <td><b>{{ f.seccion.grado.nombre }} · {{ f.seccion.nombre }}</b>
+        <td><b>{{ f.seccion.etiqueta }}</b>
           <div class="hint">{{ f.seccion.grado.nivel.nombre }}</div></td>
-        <td class="c-state">{{ f.seccion.plan.nombre }}</td>
+        <td class="c-state">{{ f.seccion.plan.nombre if f.seccion.plan else 'Sin planificar' }}</td>
         <td class="c-state">{{ f.plan }}</td>
         <td class="c-state">{{ f.asignadas }}</td>
         <td class="c-state">{% if f.faltan %}<span style="color:var(--warn)">{{ f.faltan }}</span>{% else %}0{% endif %}</td>
@@ -110,7 +110,7 @@
     <tbody>
       {% for f in datos.sin_cubrir %}
       <tr>
-        <td>{{ f.seccion.grado.nombre }} · {{ f.seccion.nombre }}</td>
+        <td>{{ f.seccion.etiqueta }}</td>
         <td><b>{{ f.materia.nombre }}</b></td>
         <td>{{ f.area.nombre if f.area else 'Sin área' }}</td>
         <td class="c-state">{{ f.plan }}</td>

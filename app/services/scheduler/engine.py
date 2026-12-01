@@ -298,20 +298,6 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
     for seccion in secciones:
         plan = sum(sm.horas_semanales for sm in seccion.materias)
         disponibles = len(bloques_clase(seccion.plantilla))
-        meta = seccion.grado.nivel.horas_semanales
-        if meta is not None and plan != meta:
-            if plan < meta:
-                detalle.append(
-                    f'{seccion.grado.nombre} {seccion.nombre}: el nivel '
-                    f'{seccion.grado.nivel.nombre} define {meta} h semanales y '
-                    f'el plan suma {plan} h. Faltan {meta - plan} h.'
-                )
-            else:
-                detalle.append(
-                    f'{seccion.grado.nombre} {seccion.nombre}: el nivel '
-                    f'{seccion.grado.nivel.nombre} define {meta} h semanales y '
-                    f'el plan suma {plan} h. Excede en {plan - meta} h.'
-                )
         if plan > disponibles:
             detalle.append(
                 f'{seccion.grado.nombre} {seccion.nombre}: el plan suma {plan} horas '

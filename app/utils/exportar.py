@@ -70,8 +70,8 @@ def excel_cobertura(datos):
                           'Asignadas', 'Sin cubrir', 'Cobertura'])
     for i, fila in enumerate(datos['secciones'], start=4):
         s = fila['seccion']
-        _cuerpo(hoja, i, [f'{s.grado.nombre} · {s.nombre}',
-                          s.grado.nivel.nombre, s.plan.nombre,
+        _cuerpo(hoja, i, [s.etiqueta,
+                          s.grado.nivel.nombre, s.plan.nombre if s.plan else 'Sin planificar',
                           fila['plan'], fila['asignadas'], fila['faltan'],
                           f"{fila['cobertura']} %"])
     _anchos(hoja, [26, 22, 30, 12, 12, 12, 12])
@@ -104,7 +104,7 @@ def excel_cobertura(datos):
                           'Planificadas', 'Asignadas', 'Faltan'])
     for i, fila in enumerate(datos['sin_cubrir'], start=4):
         s = fila['seccion']
-        _cuerpo(hoja, i, [f'{s.grado.nombre} · {s.nombre}',
+        _cuerpo(hoja, i, [s.etiqueta,
                           fila['materia'].nombre,
                           fila['area'].nombre if fila['area'] else 'Sin área',
                           fila['plan'], fila['asignadas'], fila['faltan']])

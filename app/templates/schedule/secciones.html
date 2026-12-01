@@ -1,15 +1,15 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import page_head, form_errors, icon_editar, icon_eliminar, empty_state %}
-{% block title %}Secciones{% endblock %}
+{% block title %}Planificar secciones{% endblock %}
 
 {% block content %}
 {% if anio %}
-{{ page_head('Secciones', 'Divisiones de cada curso en el año lectivo.') }}
+{{ page_head('Planificar secciones', 'Asigná plan, turno y estructura a cada sección.') }}
 {% else %}
 <div class="page-head">
   <div>
-    <h1>Secciones</h1>
-    <p>Necesitás un año lectivo activo para crear secciones.</p>
+    <h1>Planificar secciones</h1>
+    <p>Necesitás un año lectivo activo para planificar secciones.</p>
   </div>
   <a href="{{ url_for('anios') }}" class="btn btn-primary">Configurar año lectivo</a>
 </div>
@@ -22,7 +22,7 @@
   </div>
   <div class="form-panel">
     <div class="hint">
-      Para crear secciones necesitás al menos un turno.
+      Para planificar secciones necesitás al menos un turno.
       {% if current_user.puede_ver('turnos') %}
       <a href="{{ url_for('turnos') }}" style="color: var(--acc-txt); font-weight: 600;">Configurar turnos</a>
       {% else %}
@@ -41,7 +41,8 @@
 {% set v_aula = (form.get('aula_base_id') or '') if form else (edit.aula_base_id if edit else '') %}
 <section class="panel glass" style="margin-bottom: 1rem;">
   <div class="panel-head">
-    <h2>{{ 'Editar sección' if edit else 'Nueva sección' }} · {{ anio.nombre }}</h2>
+    {% set sin_planificar = edit and (not edit.plan_id or not edit.turno_id or not edit.plantilla_id) %}
+    <h2>{{ 'Planificar sección' if sin_planificar else ('Editar planificación' if edit else 'Nueva sección') }} · {{ anio.nombre }}</h2>
     
   </div>
   <form method="post" action="{{ url_for('seccion_guardar') }}" class="form-panel" autocomplete="off">
@@ -88,7 +89,7 @@
         </select>
       </div>
       <div class="field fw-1">
-        <label for="nombre">Nombre / división</label>
+        <label for="nombre">Nombre / sección</label>
         <input class="input" id="nombre" name="nombre" type="text"
                value="{{ form.get('nombre') or (edit.nombre if edit else 'A') }}"
                placeholder="Ej. A" required>
@@ -127,47 +128,77 @@
 
 {% if not (edit or form or request.args.get('nuevo')) %}
 <div class="page-actions">
-  <a href="{{ url_for('secciones', nuevo=1) }}" class="btn btn-primary">
+  <a href="{{ url_for('grados') }}" class="btn btn-primary">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    Nueva sección
+    Agregar sección
   </a>
 </div>
 
 <section class="panel glass">
   <div class="panel-head">
-    <h2>Secciones {{ anio.nombre if anio else '' }}</h2>
-    <span class="hint">{{ items|length }} sección(es)</span>
+    <div class="panel-head-main">
+      <h2>Secciones {{ anio.nombre if anio else '' }}</h2>
+      <span class="hint">{{ items|length }} sección(es){% if cursos_sin_seccion %} · {{ cursos_sin_seccion|length }} curso(s) sin sección{% endif %}</span>
+    </div>
   </div>
 
-  {% if items %}
+  {% if items or cursos_sin_seccion %}
+  <form method="get" action="{{ url_for('secciones') }}" class="bulk-plan">
+    <b>Filtros</b>
+    <select class="input vanilla-select" name="grado_id" onchange="this.form.submit()">
+      <option value="">Todos los cursos</option>
+      {% for g in grados %}
+      <option value="{{ g.id }}" {{ 'selected' if grado_sel and grado_sel.id == g.id }}>
+        {{ g.nivel.nombre }} · {{ g.nombre }}
+      </option>
+      {% endfor %}
+    </select>
+    <select class="input vanilla-select" name="seccion" onchange="this.form.submit()">
+      <option value="">Todas las secciones</option>
+      {% for nombre in secciones_nombres %}
+      <option value="{{ nombre }}" {{ 'selected' if seccion_filtro == nombre }}>{{ nombre }}</option>
+      {% endfor %}
+    </select>
+  </form>
   <table>
     <thead>
       <tr>
-        <th>Sección</th>
+        <th style="width: 18%;">Grado / Curso</th>
+        <th class="c-state">Sección</th>
+        <th class="c-state">Estado</th>
         <th class="c-state">Turno</th>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<th class="c-state">Aula base</th>{% endif %}
         <th class="c-state">Estructura</th>
         <th>Plan / especialidad</th>
+        <th class="c-state">Horas</th>
         <th style="width: 175px; text-align: right;">Acciones</th>
       </tr>
     </thead>
     <tbody>
       {% for s in items %}
       {% set total = s.materias|sum(attribute='horas_semanales') %}
-      {% set disp = s.plantilla.bloques|selectattr('tipo', 'equalto', 'clase')|list|length %}
-      {% set meta = s.grado.nivel.horas_semanales %}
+      {% set disp = (s.plantilla.bloques|selectattr('tipo', 'equalto', 'clase')|list|length) if s.plantilla else 0 %}
+      {% set planificada = s.plan_id and s.turno_id and s.plantilla_id %}
       <tr>
         <td>
-          <b>{{ s.grado.nombre }} · {{ s.nombre }}</b>
+          <b>{{ s.grado.nombre }}</b>
           <div class="hint" style="margin-top: 0.1rem;">
             {{ s.grado.nivel.nombre }}{% if s.especialidad %} · {{ s.especialidad.nombre }}{% endif %}
           </div>
         </td>
-        <td class="c-state">{{ s.turno.nombre }}</td>
+        <td class="c-state">{{ '—' if s.es_curso_unico else s.nombre }}</td>
+        <td class="c-state">
+          {% if planificada %}<span class="status ok">Planificada</span>
+          {% else %}<span class="status" style="color:var(--warn)">Sin planificar</span>{% endif %}
+        </td>
+        <td class="c-state">{{ s.turno.nombre if s.turno else '—' }}</td>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">{{ s.aula_base.nombre if s.aula_base else '—' }}</td>{% endif %}
-        <td class="c-state">{{ s.plan.nombre }}</td>
+        <td class="c-state">{{ s.plantilla.nombre if s.plantilla else '—' }}</td>
+        <td class="c-state">{{ s.plan.nombre if s.plan else '—' }}</td>
         <td>
-          {% if total > disp %}
+          {% if not planificada %}
+            <span class="hint">—</span>
+          {% elif total > disp %}
             <span class="status" style="color: var(--warn)">{{ total }}/{{ disp }} h</span>
             <div class="hint" style="color: var(--warn)">Excede {{ total - disp }} h</div>
           {% elif total < disp %}
@@ -177,31 +208,49 @@
             <span class="status ok">{{ total }}/{{ disp }} h</span>
             <div class="hint">Completo</div>
           {% endif %}
-          {% if meta %}
-            {% if total < meta %}
-              <div class="hint" style="color: var(--warn)">Nivel: {{ total }}/{{ meta }} h · faltan {{ meta - total }}</div>
-            {% elif total > meta %}
-              <div class="hint" style="color: var(--warn)">Nivel: {{ total }}/{{ meta }} h · excede {{ total - meta }}</div>
-            {% else %}
-              <div class="hint">Nivel: {{ total }}/{{ meta }} h · cumple</div>
-            {% endif %}
-          {% endif %}
         </td>
         <td>
           <div class="actions-cell">
+            {% if planificada %}
             <a href="{{ url_for('seccion_plan', seccion_id=s.id) }}" class="btn btn-ghost btn-sm">Plan</a>
-            <a href="{{ url_for('secciones', editar=s.id) }}" class="icon-btn" data-tip="Editar">{{ icon_editar() }}</a>
+            {% endif %}
+            <a href="{{ url_for('secciones', editar=s.id) }}" class="btn btn-ghost btn-sm">{{ 'Planificar' if not planificada else 'Editar' }}</a>
             <button type="button" class="icon-btn danger" data-tip="Eliminar"
                     data-del-url="{{ url_for('seccion_eliminar', seccion_id=s.id) }}"
-                    data-del-name="{{ s.grado.nombre }} {{ s.nombre }}">{{ icon_eliminar() }}</button>
+                    data-del-name="{{ s.etiqueta }}">{{ icon_eliminar() }}</button>
           </div>
+        </td>
+      </tr>
+      {% endfor %}
+      {% for g in cursos_sin_seccion %}
+      <tr>
+        <td>
+          <b>{{ g.nombre }}</b>
+          <div class="hint" style="margin-top: 0.1rem;">{{ g.nivel.nombre }}</div>
+        </td>
+        <td class="c-state">—</td>
+        <td class="c-state"><span class="status" style="color:var(--warn)">Sin sección</span></td>
+        <td class="c-state">—</td>
+        {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">—</td>{% endif %}
+        <td class="c-state">—</td>
+        <td class="c-state">—</td>
+        <td class="c-state">—</td>
+        <td>
+          <form method="post" action="{{ url_for('seccion_crear_implicita', grado_id=g.id) }}">
+            <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+            <button class="btn btn-ghost btn-sm" type="submit">Crear sección</button>
+          </form>
         </td>
       </tr>
       {% endfor %}
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('Todavía no hay secciones', 'Creá la primera sección: elegí curso, turno y estructura. El plan de estudios elegido se copia automáticamente.') }}
+  {{ empty_state('Todavía no hay secciones', 'Creá las secciones en Grado / Curso y después asignales plan, turno y estructura.') }}
+  <div style="display:flex; gap:.5rem; justify-content:center; padding-bottom:1.5rem; flex-wrap:wrap;">
+    <a href="{{ url_for('grados') }}" class="btn btn-primary">Crear secciones</a>
+    <a href="{{ url_for('planes') }}" class="btn btn-ghost">Definir plan de estudios</a>
+  </div>
   {% endif %}
 </section>
 {% endif %}

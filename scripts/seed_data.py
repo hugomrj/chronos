@@ -80,7 +80,8 @@ def create_colegio_demo(cursor):
 
     if not colegio:
         cursor.execute(
-            "INSERT INTO colegio (nombre) VALUES (%s) RETURNING id",
+            "INSERT INTO colegio (nombre, usa_aulas) "
+            "VALUES (%s, false) RETURNING id",
             (COLEGIO_NOMBRE,),
         )
         colegio_id = cursor.fetchone()[0]

@@ -162,13 +162,10 @@ def register_academic_routes(app):
         item_id = request.form.get('id', type=int)
         item = db.session.get(Nivel, item_id) if item_id else None
         nombre = (request.form.get('nombre') or '').strip()
-        horas = parse_int(request.form.get('horas_semanales'))
 
         errors = []
         if not nombre:
             errors.append('El nombre del nivel es obligatorio.')
-        if horas is not None and horas < 0:
-            errors.append('La carga horaria semanal no puede ser negativa.')
         if errors:
             return render_template(
                 'academic/niveles.html', crumb='Niveles',
@@ -179,10 +176,8 @@ def register_academic_routes(app):
 
         if item:
             item.nombre = nombre
-            item.horas_semanales = horas
         else:
-            item = Nivel(colegio_id=colegio.id, nombre=nombre,
-                         horas_semanales=horas)
+            item = Nivel(colegio_id=colegio.id, nombre=nombre)
             db.session.add(item)
 
         try:
@@ -209,10 +204,14 @@ def register_academic_routes(app):
     def _grados_ctx(colegio, edit=None, form=None, errors=None, nivel=None):
         anio = anio_activo(colegio.id)
         secciones = []
-        if anio and edit:
-            secciones = Seccion.query.filter_by(
-                anio_lectivo_id=anio.id, grado_id=edit.id
-            ).order_by(Seccion.nombre).all()
+        secciones_por_grado = {}
+        if anio:
+            todas = Seccion.query.filter_by(
+                anio_lectivo_id=anio.id).order_by(Seccion.nombre).all()
+            for sec in todas:
+                secciones_por_grado.setdefault(sec.grado_id, []).append(sec)
+            if edit:
+                secciones = secciones_por_grado.get(edit.id, [])
         return dict(
             crumb='Grados / Cursos',
             items=Grado.query.join(Nivel).filter(Nivel.colegio_id == colegio.id)
@@ -233,10 +232,22 @@ def register_academic_routes(app):
                              .order_by(Aula.nombre).all(),
             anio=anio,
             secciones_actuales=secciones,
+            secciones_por_grado=secciones_por_grado,
             secciones_por_id={s.id: s for s in secciones},
             con_horario={
                 s.id for s in secciones
                 if HorarioCelda.query.filter_by(seccion_id=s.id).first()
+            },
+            secciones_relacion={
+                s.id: {
+                    'horario': bool(HorarioCelda.query.filter_by(
+                        seccion_id=s.id).first()),
+                    'materias': len(s.materias),
+                    'plan': bool(s.plan_id),
+                    'planificada': bool(s.plan_id and s.turno_id
+                                        and s.plantilla_id),
+                }
+                for s in secciones
             },
             edit=edit, form=form or {}, errors=errors or [], nivel=nivel,
         )
@@ -326,156 +337,83 @@ def register_academic_routes(app):
             db.session.add(item)
         db.session.flush()
 
-        # Secciones del año activo: se crean o actualizan desde el mismo formulario.
+        # Secciones del año activo: solo el nombre. La planificación
+        # (plan, turno y estructura) se asigna después en Secciones.
         anio = anio_activo(colegio.id)
         nombres = request.form.getlist('sec_nombre')
-        planes = request.form.getlist('sec_plan')
-        turnos = request.form.getlist('sec_turno')
-        plantillas = request.form.getlist('sec_plantilla')
-        aulas = request.form.getlist('sec_aula')
         ids_seccion = request.form.getlist('sec_id')
-        errores_sec = []
+        eliminadas = 0
         creadas = 0
         actualizadas = 0
-        planes_vinculados = set()
-        planes_usados = {}
+        errores_sec = []
+        eliminar_ids = {
+            parse_int(x) for x in request.form.getlist('sec_eliminar')
+            if parse_int(x)
+        }
+        if anio:
+            for sec_id in eliminar_ids:
+                seccion = db.session.get(Seccion, sec_id)
+                if (seccion is None or seccion.anio_lectivo_id != anio.id
+                        or seccion.grado_id != item.id):
+                    continue
+                con_horario = HorarioCelda.query.filter_by(
+                    seccion_id=seccion.id).first()
+                if con_horario:
+                    errores_sec.append(
+                        f'No se eliminó la sección {seccion.nombre}: tiene '
+                        f'horario generado.')
+                else:
+                    db.session.delete(seccion)
+                    eliminadas += 1
 
         if anio:
             for i, sec_nombre in enumerate(nombres):
                 sec_nombre = (sec_nombre or '').strip()
                 if not sec_nombre:
                     continue
-
-                def _val(lista):
-                    return parse_int(lista[i]) if i < len(lista) else None
-
-                sec_id = _val(ids_seccion)
+                sec_id = (parse_int(ids_seccion[i])
+                          if i < len(ids_seccion) else None)
+                if sec_id in eliminar_ids:
+                    continue
                 seccion = db.session.get(Seccion, sec_id) if sec_id else None
                 if seccion and (seccion.anio_lectivo_id != anio.id
                                 or seccion.grado_id != item.id):
                     errores_sec.append(
                         f'La sección {sec_nombre} no pertenece a este curso.')
                     continue
-                con_celdas = (
-                    HorarioCelda.query.filter_by(seccion_id=seccion.id).first()
-                    if seccion else None
-                )
-
-                plan = db.session.get(PlanEstudio, _val(planes)) \
-                    if _val(planes) else None
-                turno = db.session.get(Turno, _val(turnos)) \
-                    if _val(turnos) else None
-                plantilla = (db.session.get(PlantillaHorario, _val(plantillas))
-                             if _val(plantillas) else None)
-                aula = db.session.get(Aula, _val(aulas)) \
-                    if _val(aulas) else None
-
-                if seccion:
-                    # Los campos deshabilitados no se envían: se conservan.
-                    plan = plan or seccion.plan
-                    turno = turno or seccion.turno
-                    plantilla = plantilla or seccion.plantilla
-                    aula = aula or seccion.aula_base
-                    if con_celdas:
-                        plan = seccion.plan
-                        turno = seccion.turno
-                        plantilla = seccion.plantilla
-                        aula = seccion.aula_base
-
-                if not plan or not turno or not plantilla:
-                    errores_sec.append(
-                        f'La sección {sec_nombre} necesita plan, turno y estructura.')
-                    continue
-                if plan.colegio_id != colegio.id or turno.colegio_id != colegio.id \
-                        or plantilla.colegio_id != colegio.id:
-                    errores_sec.append(
-                        f'La sección {sec_nombre} tiene datos de otro colegio.')
-                    continue
-                if plan.nivel_id != item.nivel_id:
-                    errores_sec.append(
-                        f'El plan de {sec_nombre} pertenece a otro nivel.')
-                    continue
-                if plantilla.turno_id != turno.id:
-                    errores_sec.append(
-                        f'La estructura de {sec_nombre} no pertenece al turno elegido.')
-                    continue
 
                 existente = Seccion.query.filter_by(
                     anio_lectivo_id=anio.id, grado_id=item.id,
-                    turno_id=turno.id, nombre=sec_nombre, plan_id=plan.id,
-                ).first()
+                    nombre=sec_nombre).first()
                 if existente and (seccion is None or existente.id != seccion.id):
-                    errores_sec.append(
-                        f'Ya existe la sección {sec_nombre} con ese plan y turno.')
+                    errores_sec.append(f'Ya existe la sección {sec_nombre}.')
                     continue
 
-                # El plan debe incluir el curso; si no, se agrega.
-                if plan.id not in planes_vinculados:
-                    existe = PlanGrado.query.filter_by(
-                        plan_id=plan.id, grado_id=item.id).first()
-                    if not existe:
-                        db.session.add(PlanGrado(plan_id=plan.id,
-                                                 grado_id=item.id))
-                        db.session.flush()
-                    planes_vinculados.add(plan.id)
-
                 if seccion is None:
-                    seccion = Seccion(
+                    db.session.add(Seccion(
                         anio_lectivo_id=anio.id, grado_id=item.id,
-                        plan_id=plan.id,
-                        especialidad_id=plan.especialidad_id,
-                        turno_id=turno.id, nombre=sec_nombre,
-                        aula_base_id=aula.id if aula and colegio.usa_aulas else None,
-                        plantilla_id=plantilla.id,
-                    )
-                    db.session.add(seccion)
-                    db.session.flush()
+                        nombre=sec_nombre,
+                    ))
                     creadas += 1
                 else:
                     seccion.nombre = sec_nombre
-                    seccion.plan_id = plan.id
-                    seccion.especialidad_id = plan.especialidad_id
-                    seccion.turno_id = turno.id
-                    seccion.plantilla_id = plantilla.id
-                    seccion.aula_base_id = (
-                        aula.id if aula and colegio.usa_aulas else None)
                     actualizadas += 1
-
-                # Si no tiene horario, sus materias se copian del plan.
-                if not con_celdas:
-                    for sm in list(seccion.materias):
-                        db.session.delete(sm)
-                    db.session.flush()
-                    materias_plan = PlanMateria.query.filter_by(
-                        plan_id=plan.id, grado_id=item.id).all()
-                    planes_usados[plan.id] = (plan.nombre, len(materias_plan))
-                    for gm in materias_plan:
-                        db.session.add(SeccionMateria(
-                            seccion_id=seccion.id, materia_id=gm.materia_id,
-                            horas_semanales=gm.horas_semanales,
-                            max_bloques_por_dia=gm.max_bloques_por_dia,
-                            requiere_bloque_doble=gm.requiere_bloque_doble,
-                        ))
 
         try:
             db.session.commit()
-            if creadas or actualizadas:
+            if creadas or actualizadas or eliminadas:
                 partes = []
                 if creadas:
                     partes.append(f'{creadas} nueva(s)')
                 if actualizadas:
                     partes.append(f'{actualizadas} actualizada(s)')
+                if eliminadas:
+                    partes.append(f'{eliminadas} eliminada(s)')
                 flash('Curso guardado · ' + ' y '.join(partes) + '.', 'success')
             else:
                 flash('Grado guardado correctamente.', 'success')
             for err in errores_sec:
                 flash(err, 'warning')
-            for nombre_plan, cuantas in planes_usados.values():
-                if cuantas == 0:
-                    flash(
-                        f'El plan «{nombre_plan}» todavía no tiene materias para '
-                        f'este curso. Agregalas en Planes antes de generar horarios.',
-                        'warning')
         except IntegrityError:
             db.session.rollback()
             flash('Ya existe un curso con ese nombre, nivel y especialidad.',
