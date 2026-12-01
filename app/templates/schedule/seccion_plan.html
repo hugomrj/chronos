@@ -175,6 +175,7 @@
     <thead>
       <tr>
         <th>Materia</th>
+        <th>Área</th>
         <th class="c-state">Horas</th>
         <th class="c-state">Máx. / día</th>
         <th class="c-state">Doble</th>
@@ -188,9 +189,6 @@
       <tr>
         <td><b>{{ sm.materia.nombre }}</b></td>
         {% set gm = gm_map.get(sm.materia_id) %}
-        <td class="c-state">
-          {% if gm %}<span class="status">{{ {'comun':'Común','especifico':'Específico','optativo':'Optativo'}.get(gm.tipo_plan, gm.tipo_plan) }}</span>{% else %}—{% endif %}
-        </td>
         <td>
           {% if gm %}
             {% if gm.materia.area %}<span class="status">{{ gm.materia.area.nombre }}</span>{% else %}<span class="hint">—</span>{% endif %}

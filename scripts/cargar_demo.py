@@ -472,8 +472,6 @@ def crear_planes(grados, materias, areas):
         for grado in plan_db.grados:
             for materia_nombre, horas in plan:
                 materia = materias[(materia_nombre, grado.nivel.nombre)]
-                tipo = 'especifico' if materia_nombre in (
-                    'Informática', 'Contabilidad', 'Administración') else 'comun'
                 db.session.add(PlanMateria(
                     plan_id=plan_db.id,
                     grado_id=grado.id,
@@ -481,7 +479,6 @@ def crear_planes(grados, materias, areas):
                     horas_semanales=horas,
                     max_bloques_por_dia=(2 if horas > 5 else 1),
                     requiere_bloque_doble=False,
-                    tipo_plan=tipo,
                 ))
     db.session.flush()
 

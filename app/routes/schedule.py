@@ -9,7 +9,7 @@ from app.models import (
     PlanMateria, PlantillaHorario, Profesor, Seccion, SeccionMateria, Turno,
 )
 from app.utils.helpers import (
-    DIAS_SEMANA, TIPOS_PLAN, TIPOS_PLAN_LABEL, parse_int, parse_time,
+    DIAS_SEMANA, parse_int, parse_time,
 )
 from app.utils.colegio import anio_activo, colegio_actual
 
@@ -185,8 +185,6 @@ def register_schedule_routes(app):
                         not m.especialidades or plan.especialidad in m.especialidades))
                 or (not plan.especialidad and not m.especialidades)
             ],
-            tipos_plan=TIPOS_PLAN,
-            tipos_plan_label=TIPOS_PLAN_LABEL,
             edit=edit,
             form=form or {},
             errors=errors or [],
@@ -528,7 +526,6 @@ def register_schedule_routes(app):
         horas = parse_int(request.form.get('horas_semanales'))
         max_dia = parse_int(request.form.get('max_bloques_por_dia'), 2) or 2
         doble = request.form.get('requiere_bloque_doble') == 'on'
-        tipo_plan = request.form.get('tipo_plan') or 'comun'
 
         materia = db.session.get(Materia, materia_id) if materia_id else None
         if materia and materia.colegio_id != colegio.id:
@@ -550,8 +547,6 @@ def register_schedule_routes(app):
             errors.append('Las horas semanales deben ser mayores a cero.')
         if max_dia < 1:
             errors.append('El máximo por día debe ser mayor a cero.')
-        if tipo_plan not in TIPOS_PLAN:
-            errors.append('El tipo de plan seleccionado no es válido.')
 
         # Validar el máximo de horas del área de la materia.
         if materia and materia.area and horas is not None and horas >= 1:
@@ -587,7 +582,6 @@ def register_schedule_routes(app):
         edit.horas_semanales = horas
         edit.max_bloques_por_dia = max_dia
         edit.requiere_bloque_doble = doble
-        edit.tipo_plan = tipo_plan
         db.session.flush()
 
         # El plan rige: se actualizan las secciones que lo usan.

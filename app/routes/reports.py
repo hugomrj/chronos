@@ -12,7 +12,7 @@ from app.models import (
     Turno,
 )
 from app.utils.helpers import (
-    DIAS_SEMANA, TIPOS_PLAN_LABEL, etiqueta_bloque, etiqueta_seccion, parse_int,
+    DIAS_SEMANA, etiqueta_bloque, etiqueta_seccion, parse_int,
 )
 from app.services.reportes import (
     datos_cobertura, horario_docente as datos_horario_docente,
@@ -184,14 +184,11 @@ def register_report_routes(app):
                 plan_id=plan.id, grado_id=grado.id
             ).join(Materia).order_by(Materia.nombre).all()
 
-            orden_tipo = {'comun': 1, 'especifico': 2, 'optativo': 3}
             filas = []
             for gm in items:
                 area_principal = gm.materia.area
                 filas.append({
                     'gm': gm,
-                    'tipo_plan': gm.tipo_plan,
-                    'tipo_label': TIPOS_PLAN_LABEL.get(gm.tipo_plan, gm.tipo_plan),
                     'area': area_principal,
                     'horas': gm.horas_semanales,
                     'docentes': [
@@ -209,18 +206,15 @@ def register_report_routes(app):
                 })
 
             filas.sort(key=lambda f: (
-                orden_tipo.get(f['tipo_plan'], 9),
                 f['area'].nombre if f['area'] else 'Sin área',
                 f['gm'].materia.nombre,
             ))
 
             grupos_map = {}
             for fila in filas:
-                clave = (fila['tipo_plan'],
-                         fila['area'].id if fila['area'] else 0)
+                clave = fila['area'].id if fila['area'] else 0
                 if clave not in grupos_map:
                     grupos_map[clave] = {
-                        'tipo_label': fila['tipo_label'],
                         'area_nombre': fila['area'].nombre if fila['area'] else 'Sin área',
                         'filas': [],
                         'total': 0,
@@ -244,7 +238,6 @@ def register_report_routes(app):
             grupos=grupos,
             total_general=total_general,
             totales_seccion=totales_seccion,
-            tipos_plan_label=TIPOS_PLAN_LABEL,
         )
 
     # ------------------------------------------------------------------

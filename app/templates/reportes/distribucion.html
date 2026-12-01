@@ -71,7 +71,7 @@
         {% for grupo in grupos %}
         <tr class="dist-group">
           <td colspan="{{ 3 + secciones|length }}">
-            <b>{{ grupo.tipo_label }}</b> · {{ grupo.area_nombre }} · {{ grupo.total }} h
+            <b>{{ grupo.area_nombre }}</b> · {{ grupo.total }} h
           </td>
         </tr>
         {% for fila in grupo.filas %}

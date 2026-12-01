@@ -179,8 +179,6 @@ CREATE TABLE plan_materia (
   horas_semanales      int NOT NULL CHECK (horas_semanales > 0),
   max_bloques_por_dia  int NOT NULL DEFAULT 2 CHECK (max_bloques_por_dia > 0),
   requiere_bloque_doble boolean NOT NULL DEFAULT false,
-  tipo_plan            text NOT NULL DEFAULT 'comun'
-                       CHECK (tipo_plan IN ('comun','especifico','optativo')),
   PRIMARY KEY (plan_id, grado_id, materia_id)
 );
 

@@ -40,7 +40,7 @@
       <div class="field fw-1">
         <label for="especialidad_id">Especialidad</label>
         <select class="input vanilla-select" id="especialidad_id" name="especialidad_id">
-          <option value="">Plan común / sin especialidad</option>
+          <option value="">Sin especialidad</option>
           {% for e in especialidades %}
           <option value="{{ e.id }}" {{ 'selected' if (v_especialidad|string) == (e.id|string) }}>{{ e.nombre }}</option>
           {% endfor %}

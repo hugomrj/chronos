@@ -58,18 +58,10 @@ class PlanMateria(db.Model):
                                     server_default='2')
     requiere_bloque_doble = db.Column(db.Boolean, nullable=False, default=False,
                                       server_default='false')
-    tipo_plan = db.Column(db.Text, nullable=False, default='comun',
-                          server_default='comun')
 
     plan = db.relationship('PlanEstudio', backref='materias_plan')
     grado = db.relationship('Grado', back_populates='plan_materias')
     materia = db.relationship('Materia', backref='plan_materias')
-
-    __table_args__ = (
-        db.CheckConstraint("tipo_plan IN ('comun','especifico','optativo')",
-                           name='ck_plan_materia_tipo_plan'),
-    )
-
 
 class SeccionMateria(BaseModel):
     __tablename__ = 'seccion_materia'

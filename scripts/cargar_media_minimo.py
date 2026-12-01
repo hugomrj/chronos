@@ -214,7 +214,7 @@ def crear_plan(colegio, nivel, grado, materias):
         db.session.add(PlanMateria(
             plan_id=plan.id, grado_id=grado.id, materia_id=materia.id,
             horas_semanales=horas, max_bloques_por_dia=2,
-            requiere_bloque_doble=True, tipo_plan='comun',
+            requiere_bloque_doble=True,
         ))
     db.session.flush()
     return plan
