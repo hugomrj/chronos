@@ -70,7 +70,7 @@ def register_horarios_routes(app):
             base = base.filter(HorarioCelda.id != excluir_id)
 
         if base.filter(HorarioCelda.seccion_id == seccion_id).first():
-            return 'La sección ya tiene una clase en ese bloque.'
+            return 'La división ya tiene una clase en ese bloque.'
         if profesor_id and base.filter(HorarioCelda.profesor_id == profesor_id).first():
             return 'El profesor ya tiene una clase en ese horario.'
         if aula_id and base.filter(HorarioCelda.aula_id == aula_id).first():
@@ -163,10 +163,10 @@ def register_horarios_routes(app):
                     avisos_sync.append(
                         f'{seccion.grado.nombre} {seccion.nombre}: '
                         f'{sm.materia.nombre} no coincide con el plan '
-                        f'(sección: {sm.horas_semanales} h, máx. '
+                        f'(división: {sm.horas_semanales} h, máx. '
                         f'{sm.max_bloques_por_dia}/día; plan: '
                         f'{pm.horas_semanales} h, máx. '
-                        f'{pm.max_bloques_por_dia}/día). Sincronizá la sección.')
+                        f'{pm.max_bloques_por_dia}/día). Sincronizá la división.')
                     break
 
         resultado = generar_horario(
@@ -248,7 +248,7 @@ def register_horarios_routes(app):
         for celda in celdas:
             por_seccion.setdefault(celda.seccion_id, []).append(celda)
 
-        # Grilla de la sección elegida
+        # Grilla de la división elegida
         dias = []
         filas = []
         celdas_bloque = {}
@@ -397,7 +397,7 @@ def register_horarios_routes(app):
                 or seccion.turno_id != version.turno_id:
             errors.append('Seleccioná una materia válida de las secciones de esta versión.')
         if not bloque or not seccion or bloque.plantilla_id != seccion.plantilla_id:
-            errors.append('Seleccioná un bloque de la plantilla de la sección.')
+            errors.append('Seleccioná un bloque de la plantilla de la división.')
         elif bloque.tipo != 'clase':
             errors.append('Solo se pueden asignar clases a bloques de tipo clase.')
         if aula and (aula.colegio_id != colegio.id or not aula.activa):

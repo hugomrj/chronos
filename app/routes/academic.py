@@ -233,19 +233,12 @@ def register_academic_routes(app):
             anio=anio,
             secciones_actuales=secciones,
             secciones_por_grado=secciones_por_grado,
-            secciones_por_id={s.id: s for s in secciones},
-            con_horario={
-                s.id for s in secciones
-                if HorarioCelda.query.filter_by(seccion_id=s.id).first()
-            },
             secciones_relacion={
                 s.id: {
                     'horario': bool(HorarioCelda.query.filter_by(
                         seccion_id=s.id).first()),
                     'materias': len(s.materias),
                     'plan': bool(s.plan_id),
-                    'planificada': bool(s.plan_id and s.turno_id
-                                        and s.plantilla_id),
                 }
                 for s in secciones
             },
@@ -337,82 +330,70 @@ def register_academic_routes(app):
             db.session.add(item)
         db.session.flush()
 
-        # Secciones del año activo: solo el nombre. La planificación
-        # (plan, turno y estructura) se asigna después en Secciones.
+        # Divisiones del año: se crean, renombran o eliminan con el curso.
         anio = anio_activo(colegio.id)
         nombres = request.form.getlist('sec_nombre')
-        ids_seccion = request.form.getlist('sec_id')
-        eliminadas = 0
-        creadas = 0
-        actualizadas = 0
-        errores_sec = []
-        eliminar_ids = {
-            parse_int(x) for x in request.form.getlist('sec_eliminar')
-            if parse_int(x)
-        }
-        if anio:
-            for sec_id in eliminar_ids:
-                seccion = db.session.get(Seccion, sec_id)
-                if (seccion is None or seccion.anio_lectivo_id != anio.id
-                        or seccion.grado_id != item.id):
-                    continue
-                con_horario = HorarioCelda.query.filter_by(
-                    seccion_id=seccion.id).first()
-                if con_horario:
-                    errores_sec.append(
-                        f'No se eliminó la sección {seccion.nombre}: tiene '
-                        f'horario generado.')
-                else:
-                    db.session.delete(seccion)
-                    eliminadas += 1
+        ids_division = request.form.getlist('sec_id')
+        eliminar = {parse_int(x) for x in request.form.getlist('sec_eliminar')
+                    if parse_int(x)}
+        errores_div = []
+        creadas = actualizadas = eliminadas = 0
 
         if anio:
-            for i, sec_nombre in enumerate(nombres):
-                sec_nombre = (sec_nombre or '').strip()
-                if not sec_nombre:
+            for sec_id in eliminar:
+                division = db.session.get(Seccion, sec_id)
+                if (division is None or division.anio_lectivo_id != anio.id
+                        or division.grado_id != item.id):
                     continue
-                sec_id = (parse_int(ids_seccion[i])
-                          if i < len(ids_seccion) else None)
-                if sec_id in eliminar_ids:
+                if HorarioCelda.query.filter_by(seccion_id=division.id).first():
+                    errores_div.append(
+                        f'No se eliminó la división {division.nombre or "única"}: '
+                        f'tiene horario generado.')
                     continue
-                seccion = db.session.get(Seccion, sec_id) if sec_id else None
-                if seccion and (seccion.anio_lectivo_id != anio.id
-                                or seccion.grado_id != item.id):
-                    errores_sec.append(
-                        f'La sección {sec_nombre} no pertenece a este curso.')
-                    continue
+                db.session.delete(division)
+                eliminadas += 1
+            db.session.flush()
 
-                existente = Seccion.query.filter_by(
-                    anio_lectivo_id=anio.id, grado_id=item.id,
-                    nombre=sec_nombre).first()
-                if existente and (seccion is None or existente.id != seccion.id):
-                    errores_sec.append(f'Ya existe la sección {sec_nombre}.')
+            for i, nombre_div in enumerate(nombres):
+                nombre_div = (nombre_div or '').strip() or None
+                sec_id = (parse_int(ids_division[i])
+                          if i < len(ids_division) else None)
+                if sec_id in eliminar:
                     continue
-
-                if seccion is None:
+                division = db.session.get(Seccion, sec_id) if sec_id else None
+                if division and (division.anio_lectivo_id != anio.id
+                                 or division.grado_id != item.id):
+                    errores_div.append('Una división no pertenece a este curso.')
+                    continue
+                otras = [x for x in Seccion.query.filter_by(
+                    anio_lectivo_id=anio.id, grado_id=item.id).all()
+                    if division is None or x.id != division.id]
+                if any((x.nombre or None) == nombre_div for x in otras):
+                    errores_div.append(
+                        f'Ya existe la división {nombre_div or "única"}.')
+                    continue
+                if nombre_div is None and any(x.nombre for x in otras):
+                    errores_div.append(
+                        'No se puede mezclar una división única con A, B, C.')
+                    continue
+                if nombre_div and any(not x.nombre for x in otras):
+                    errores_div.append(
+                        'Ya existe una división única. Ponele una letra antes '
+                        'de agregar otras.')
+                    continue
+                if division is None:
                     db.session.add(Seccion(
                         anio_lectivo_id=anio.id, grado_id=item.id,
-                        nombre=sec_nombre,
-                    ))
+                        nombre=nombre_div))
                     creadas += 1
                 else:
-                    seccion.nombre = sec_nombre
+                    division.nombre = nombre_div
                     actualizadas += 1
 
         try:
             db.session.commit()
-            if creadas or actualizadas or eliminadas:
-                partes = []
-                if creadas:
-                    partes.append(f'{creadas} nueva(s)')
-                if actualizadas:
-                    partes.append(f'{actualizadas} actualizada(s)')
-                if eliminadas:
-                    partes.append(f'{eliminadas} eliminada(s)')
-                flash('Curso guardado · ' + ' y '.join(partes) + '.', 'success')
-            else:
-                flash('Grado guardado correctamente.', 'success')
-            for err in errores_sec:
+            flash('Curso guardado correctamente.', 'success')
+            for err in errores_div:
                 flash(err, 'warning')
         except IntegrityError:
             db.session.rollback()

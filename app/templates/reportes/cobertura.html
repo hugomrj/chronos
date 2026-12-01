@@ -48,11 +48,11 @@
 </div>
 
 <section class="panel glass" style="margin-bottom:1rem;">
-  <div class="panel-head"><h2>Por sección</h2><span class="hint">{{ datos.secciones|length }}</span></div>
+  <div class="panel-head"><h2>Por división</h2><span class="hint">{{ datos.secciones|length }}</span></div>
   {% if datos.secciones %}
   <table>
     <thead><tr>
-      <th>Sección</th><th class="c-state">Plan</th>
+      <th>División</th><th class="c-state">Plan</th>
       <th class="c-state">Planificadas</th><th class="c-state">Asignadas</th>
       <th class="c-state">Sin cubrir</th><th class="c-state">Cobertura</th>
     </tr></thead>
@@ -106,7 +106,7 @@
   <div class="panel-head"><h2>Horas sin cubrir</h2><span class="hint">{{ datos.sin_cubrir|length }} materia(s)</span></div>
   {% if datos.sin_cubrir %}
   <table>
-    <thead><tr><th>Sección</th><th>Materia</th><th>Área</th><th class="c-state">Plan</th><th class="c-state">Asignadas</th><th class="c-state">Faltan</th></tr></thead>
+    <thead><tr><th>División</th><th>Materia</th><th>Área</th><th class="c-state">Plan</th><th class="c-state">Asignadas</th><th class="c-state">Faltan</th></tr></thead>
     <tbody>
       {% for f in datos.sin_cubrir %}
       <tr>

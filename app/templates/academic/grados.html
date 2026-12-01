@@ -14,16 +14,17 @@
 </section>
 {% endif %}
 
-{% macro fila_seccion(n='', sec_id='') %}
+{% macro fila_division(n='', sec_id='') %}
 {% set rel = secciones_relacion.get(sec_id, {}) if sec_id and secciones_relacion is defined else {} %}
 <div class="sec-chip">
   <input type="hidden" name="sec_id" value="{{ sec_id }}">
   <input class="sec-nombre" name="sec_nombre" type="text" maxlength="30"
-         size="{{ [n|length + 2, 4]|max }}"
-         placeholder="A" value="{{ n }}" aria-label="Nombre de la sección">
+         placeholder="A / vacío = única" value="{{ n or '' }}"
+         size="{{ [n|length + 1, 2]|max }}"
+         aria-label="División">
   <button type="button" class="sec-chip-del {{ 'sec-del-existing' if sec_id else '' }}"
-          data-tip="Quitar" aria-label="Quitar sección"
-          {% if sec_id %}data-id="{{ sec_id }}" data-nombre="{{ n }}"
+          data-tip="Quitar" aria-label="Quitar división"
+          {% if sec_id %}data-id="{{ sec_id }}" data-nombre="{{ n or 'única' }}"
           data-horario="{{ '1' if rel.horario else '0' }}"
           data-materias="{{ rel.materias or 0 }}"
           data-plan="{{ '1' if rel.plan else '0' }}"{% endif %}>×</button>
@@ -73,59 +74,34 @@
     {% if anio %}
     <div class="form-sep"></div>
     <div class="sec-block">
-      <label class="block-label">Secciones del año {{ anio.nombre }}</label>
+      <label class="block-label">Divisiones del año {{ anio.nombre }}</label>
       <div class="hint" style="margin-bottom:.5rem">
-        Solo definí las secciones que existen (A, B, C…). El plan, turno y
-        estructura se asignan después en Planificar secciones.
+        Podés no definir ninguna, una división única o varias (A, B, C…).
+        La planificación se asigna después en Divisiones.
       </div>
-
       <div class="sec-chips-wrap">
-      <div id="secRows" class="sec-rows-inline">
-        {% if form and form.getlist is defined and form.getlist('sec_nombre') %}
-          {% set ns = form.getlist('sec_nombre') %}
-          {% set ids = form.getlist('sec_id') %}
-          {% for i in range(ns|length) %}
-            {% if ns[i]|trim %}
-            {{ fila_seccion(ns[i], ids[i] if i < ids|length else '') }}
-            {% endif %}
-          {% endfor %}
-        {% else %}
-          {% if secciones_actuales|length == 1 %}
-            {% set unica = secciones_actuales[0] %}
-            {% set rel_unica = secciones_relacion.get(unica.id, {}) %}
-            <div class="sec-single-note">
-              <span>Curso único</span>
-              <button type="button" class="sec-chip-del sec-del-existing"
-                      data-tip="Quitar" aria-label="Quitar sección"
-                      data-id="{{ unica.id }}" data-nombre="{{ unica.nombre }}"
-                      data-horario="{{ '1' if rel_unica.horario else '0' }}"
-                      data-materias="{{ rel_unica.materias or 0 }}"
-                      data-plan="{{ '1' if rel_unica.plan else '0' }}">×</button>
-            </div>
-            <input type="hidden" name="sec_id" value="{{ unica.id }}">
-            <input type="hidden" name="sec_nombre" value="{{ unica.nombre }}">
+        <div id="divRows" class="sec-rows-inline">
+          {% if form and form.getlist is defined and form.getlist('sec_nombre') %}
+            {% set ns = form.getlist('sec_nombre') %}
+            {% set ids = form.getlist('sec_id') %}
+            {% for i in range(ns|length) %}
+              {{ fila_division(ns[i], ids[i] if i < ids|length else '') }}
+            {% endfor %}
           {% else %}
             {% for sec in secciones_actuales %}
-              {{ fila_seccion(sec.nombre, sec.id) }}
+              {{ fila_division(sec.nombre, sec.id) }}
             {% endfor %}
           {% endif %}
-        {% endif %}
+        </div>
+        <button type="button" id="addDiv" class="sec-add-chip">+ Agregar división</button>
+        <button type="button" id="toggleDiv" class="sec-del-chip">− Eliminar</button>
       </div>
-      <button type="button" id="addSec" class="sec-add-chip">
-        + Agregar sección
-      </button>
-      </div>
-      <template id="secTpl">{{ fila_seccion() }}</template>
-    </div>
-    {% else %}
-    <div class="hint" style="margin-top:.75rem">
-      Para crear secciones hace falta un año lectivo activo.
-      <a href="{{ url_for('anios') }}">Configurar año lectivo</a>
+      <template id="divTpl">{{ fila_division() }}</template>
     </div>
     {% endif %}
 
     <div class="form-actions">
-      <button class="btn btn-primary" type="submit">{{ 'Guardar curso y secciones' if edit else 'Crear curso y secciones' }}</button>
+      <button class="btn btn-primary" type="submit">{{ 'Guardar curso y divisiones' if edit else 'Crear curso y divisiones' }}</button>
       <a class="btn btn-ghost" href="{{ url_for('grados') }}">Cancelar</a>
     </div>
   </form>
@@ -153,7 +129,7 @@
         <th style="width: 24%;">Grado / Curso</th>
         <th style="width: 22%;">Nivel</th>
         <th class="c-state">Especialidad</th>
-        <th>Secciones</th>
+        <th>Divisiones</th>
         <th style="width: 150px; text-align: right;">Acciones</th>
       </tr>
     </thead>
@@ -169,19 +145,16 @@
         </td>
         <td>
           {% set secciones = secciones_por_grado.get(g.id, []) %}
-          {% if secciones|length == 1 %}
-            <span class="hint">Curso único</span>
-          {% elif secciones %}
+          {% if secciones %}
             <div class="pills">
               {% for d in secciones %}
-              <span class="status">{{ d.nombre }}</span>
+              <span class="status">{{ d.nombre or 'Única' }}</span>
               {% endfor %}
             </div>
           {% endif %}
         </td>
         <td>
           <div class="actions-cell">
-            <a href="{{ url_for('grado_secciones', grado_id=g.id) }}" class="btn btn-ghost btn-sm">Secciones</a>
             <a href="{{ url_for('grados', editar=g.id) }}" class="icon-btn" data-tip="Editar">{{ icon_editar() }}</a>
             <button type="button" class="icon-btn danger" data-tip="Eliminar"
                     data-del-url="{{ url_for('grado_eliminar', item_id=g.id) }}"
@@ -193,140 +166,93 @@
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('Todavía no hay grados', 'Creá los grados de cada nivel para poder armar sus secciones y su plan de estudios.') }}
+  {{ empty_state('Todavía no hay grados', 'Creá los grados de cada nivel para poder armar sus divisiones y su plan de estudios.') }}
   {% endif %}
 </section>
 {% endif %}
 
-<div class="ov" id="ovSec">
+<div class="ov" id="ovDiv">
   <div class="modal glass-deep">
-    <h3 id="secTitle">Eliminar sección</h3>
-    <p class="sub-t" id="secText"></p>
+    <h3 id="divTitle">Eliminar división</h3>
+    <p class="sub-t" id="divText"></p>
     <div class="modal-foot">
-      <button class="btn btn-ghost" type="button" id="secCancel">Cancelar</button>
-      <button class="btn btn-danger" type="button" id="secOk">Eliminar</button>
+      <button class="btn btn-ghost" type="button" id="divCancel">Cancelar</button>
+      <button class="btn btn-danger" type="button" id="divOk">Eliminar</button>
     </div>
   </div>
 </div>
 
 <script>
 (function () {
-  const cont = document.getElementById('secRows');
+  const cont = document.getElementById('divRows');
   if (!cont) return;
+  const ov = document.getElementById('ovDiv');
+  const title = document.getElementById('divTitle');
+  const text = document.getElementById('divText');
+  const ok = document.getElementById('divOk');
+  const cancel = document.getElementById('divCancel');
+  let accion = null;
 
-  const ovSec = document.getElementById('ovSec');
-  const secTitle = document.getElementById('secTitle');
-  const secText = document.getElementById('secText');
-  const secOk = document.getElementById('secOk');
-  const secCancel = document.getElementById('secCancel');
-  let accionPendiente = null;
-
-  function cerrarModalSeccion() {
-    ovSec.classList.remove('show');
-    accionPendiente = null;
+  function cerrar() { ov.classList.remove('show'); accion = null; }
+  function abrir(t, m, b, a, danger) {
+    title.textContent = t; text.textContent = m; ok.textContent = b;
+    ok.className = 'btn ' + (danger ? 'btn-danger' : 'btn-primary');
+    accion = a; ov.classList.add('show');
   }
-  function abrirModalSeccion(titulo, texto, boton, accion, peligro) {
-    secTitle.textContent = titulo;
-    secText.textContent = texto;
-    secOk.textContent = boton;
-    secOk.className = 'btn ' + (peligro ? 'btn-danger' : 'btn-primary');
-    accionPendiente = accion;
-    ovSec.classList.add('show');
-  }
-  if (secOk) secOk.addEventListener('click', () => {
-    const accion = accionPendiente;
-    cerrarModalSeccion();
-    if (accion) accion();
-  });
-  if (secCancel) secCancel.addEventListener('click', cerrarModalSeccion);
-  if (ovSec) ovSec.addEventListener('click', e => {
-    if (e.target === ovSec) cerrarModalSeccion();
-  });
+  ok.addEventListener('click', () => { const a = accion; cerrar(); if (a) a(); });
+  cancel.addEventListener('click', cerrar);
+  ov.addEventListener('click', e => { if (e.target === ov) cerrar(); });
 
-  function marcarParaEliminar(row, del) {
-    const hidden = document.createElement('input');
-    hidden.type = 'hidden';
-    hidden.name = 'sec_eliminar';
-    hidden.value = del.dataset.id;
-    row.appendChild(hidden);
-    row.classList.add('sec-chip-removed');
-    const input = row.querySelector('.sec-nombre');
-    if (input) input.disabled = true;
+  function marcar(row, del) {
+    const inp = document.createElement('input');
+    inp.type = 'hidden'; inp.name = 'sec_eliminar'; inp.value = del.dataset.id;
+    row.appendChild(inp); row.classList.add('sec-chip-removed');
+    const n = row.querySelector('.sec-nombre'); if (n) n.disabled = true;
     del.disabled = true;
+    setModo(false);
   }
 
-  function filtrarPlantillas(row) {
-    const turno = row.querySelector('.sec-turno');
-    const plantilla = row.querySelector('.sec-plantilla');
-    if (!turno || !plantilla) return;
-    const t = turno.value;
-    let primera = null;
-    Array.from(plantilla.options).forEach(o => {
-      if (!o.value) return;
-      const ok = !t || o.dataset.turno === t;
-      o.hidden = !ok;
-      o.disabled = !ok;
-      if (ok && !primera) primera = o;
-    });
-    if (plantilla.selectedOptions[0] && plantilla.selectedOptions[0].disabled) {
-      plantilla.value = primera ? primera.value : '';
-    }
-    if (plantilla._vanilla) plantilla._vanilla.refresh();
+  const wrap = document.querySelector('.sec-chips-wrap');
+  const toggle = document.getElementById('toggleDiv');
+  function setModo(activo) {
+    if (!wrap || !toggle) return;
+    wrap.classList.toggle('sec-mode-del', activo);
+    toggle.classList.toggle('activo', activo);
+    toggle.textContent = activo ? 'Cancelar eliminación' : '− Eliminar';
   }
-
-  function prepararBoton(del, row) {
-      if (!del.classList.contains('sec-del-existing')) {
-        del.addEventListener('click', () => {
-          row.remove();
-        });
-        return;
-      }
-      del.addEventListener('click', () => {
-        const nombre = del.dataset.nombre || 'esta sección';
-        const materias = parseInt(del.dataset.materias || '0', 10);
-
-        if (del.dataset.horario === '1') {
-          abrirModalSeccion(
-            'No se puede eliminar',
-            'La sección ' + nombre + ' tiene horario generado. ' +
-            'Eliminá primero esa versión en Horarios.',
-            'Entendido', null, false);
-          return;
-        }
-
-        const conDatos = del.dataset.plan === '1' || materias > 0;
-        abrirModalSeccion(
-          'Eliminar sección ' + nombre,
-          conDatos
-            ? 'Tiene plan o materias asignadas. También se eliminarán sus materias.'
-            : '¿Querés eliminar esta sección?',
-          conDatos ? 'Eliminar sección' : 'Eliminar',
-          () => marcarParaEliminar(row, del),
-          true);
-      });
-  }
+  if (toggle) toggle.addEventListener('click', () => {
+    setModo(!wrap.classList.contains('sec-mode-del'));
+  });
 
   function preparar(row) {
-    const turno = row.querySelector('.sec-turno');
-    if (turno) turno.addEventListener('change', () => filtrarPlantillas(row));
-    row.querySelectorAll('.sec-chip-del').forEach(del => prepararBoton(del, row));
-    filtrarPlantillas(row);
+    const del = row.querySelector('.sec-chip-del');
+    if (!del) return;
+    if (!del.classList.contains('sec-del-existing')) {
+      del.addEventListener('click', () => { row.remove(); setModo(false); });
+      return;
+    }
+    del.addEventListener('click', () => {
+      const nombre = del.dataset.nombre || 'única';
+      if (del.dataset.horario === '1') {
+        abrir('No se puede eliminar',
+              'La división ' + nombre + ' tiene horario generado.',
+              'Entendido', null, false);
+        return;
+      }
+      const conDatos = del.dataset.plan === '1' || parseInt(del.dataset.materias || '0', 10) > 0;
+      abrir('Eliminar división ' + nombre,
+            conDatos ? 'También se eliminarán sus materias.' : '¿Eliminar esta división?',
+            'Eliminar', () => marcar(row, del), true);
+    });
   }
 
   cont.querySelectorAll('.sec-chip').forEach(preparar);
-  cont.querySelectorAll('.sec-single-note').forEach(note => {
-    note.querySelectorAll('.sec-chip-del').forEach(del => prepararBoton(del, note));
-  });
-
-  const tpl = document.getElementById('secTpl');
-  const add = document.getElementById('addSec');
-  if (add && tpl) add.addEventListener('click', () => {
-    const nueva = tpl.content.firstElementChild.cloneNode(true);
-    cont.appendChild(nueva);
-    if (typeof initVanillaSelects === 'function') initVanillaSelects();
-    preparar(nueva);
-    const nombre = nueva.querySelector('.sec-nombre');
-    if (nombre) nombre.focus();
+  const tpl = document.getElementById('divTpl');
+  const add = document.getElementById('addDiv');
+  add.addEventListener('click', () => {
+    const n = tpl.content.firstElementChild.cloneNode(true);
+    cont.appendChild(n); preparar(n);
+    n.querySelector('.sec-nombre').focus();
   });
 })();
 </script>

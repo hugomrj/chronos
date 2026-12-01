@@ -110,7 +110,7 @@
         <a href="/plantillas" class="sub-item {{ 'active' if request.path.startswith('/plantillas') }}"><span>Estructura de horarios</span></a>
         {% endif %}
         {% if current_user.puede_ver('secciones') %}
-        <a href="/secciones" class="sub-item {{ 'active' if request.path.startswith('/secciones') }}"><span>Planificar secciones</span></a>
+        <a href="/secciones" class="sub-item {{ 'active' if request.path.startswith('/secciones') }}"><span>Divisiones</span></a>
         {% endif %}
         {% if current_user.puede_ver('reglas') %}
         <a href="/reglas" class="sub-item {{ 'active' if request.path.startswith('/reglas') }}"><span>Reglas</span></a>

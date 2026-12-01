@@ -19,7 +19,7 @@ MENU_ITEMS = [
     ('profesores', 'Profesores', 'Profesores', ('/profesores',)),
     ('disponibilidad', 'Disponibilidad', 'Profesores', ('/disponibilidad',)),
     ('plantillas', 'Estructura de horarios', 'Planificación', ('/plantillas',)),
-    ('secciones', 'Planificar secciones', 'Planificación', ('/secciones',)),
+    ('secciones', 'Divisiones', 'Planificación', ('/secciones',)),
     ('reglas', 'Reglas', 'Planificación', ('/reglas',)),
     ('horarios', 'Horarios', 'Planificación', ('/horarios',)),
     ('reportes', 'Reportes', 'Reportes',

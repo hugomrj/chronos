@@ -77,7 +77,7 @@
           <option value="">Seleccioná un turno</option>
           {% for t in turnos %}
           <option value="{{ t.id }}" {{ 'selected' if turno_sel == t.id }}>
-            {{ t.nombre }} · {{ secciones_por_turno.get(t.id, 0) }} sección(es)
+            {{ t.nombre }} · {{ secciones_por_turno.get(t.id, 0) }} división(es)
           </option>
           {% endfor %}
         </select>

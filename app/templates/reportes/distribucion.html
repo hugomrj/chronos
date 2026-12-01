@@ -5,7 +5,7 @@
 <div class="page-head">
   <div>
     <h1>Distribución de materias</h1>
-    <p>Plan de estudios, áreas y docentes por sección.</p>
+    <p>Plan de estudios, áreas y docentes por división.</p>
   </div>
   <button class="btn btn-ghost" type="button" onclick="window.print()">Imprimir</button>
 </div>
@@ -51,7 +51,7 @@
       <h2>{% if plan %}{{ plan.nombre }}{% else %}Sin plan{% endif %}</h2>
       <p>{% if grado %}{{ grado.nombre }} · {% endif %}{% if anio %}{{ anio.nombre }}{% endif %} · Hora cátedra {{ colegio.minutos_hora_catedra }} min</p>
     </div>
-    {% if secciones %}<span class="status">{{ secciones|length }} sección(es)</span>{% endif %}
+    {% if secciones %}<span class="status">{{ secciones|length }} división(es)</span>{% endif %}
   </div>
 
   {% if grupos and secciones %}

@@ -100,6 +100,7 @@ def etiqueta_bloque(bloque):
 
 
 def etiqueta_seccion(seccion):
-    """Etiqueta corta para reportes: '1° BATIN A'."""
+    """Etiqueta corta para reportes: '1° BATIN A' o '1°'."""
     especialidad = f' {seccion.especialidad.nombre}' if seccion.especialidad else ''
-    return f'{seccion.grado.nombre}{especialidad} {seccion.nombre}'.strip()
+    nombre = f' {seccion.nombre}' if seccion.nombre else ''
+    return f'{seccion.grado.nombre}{especialidad}{nombre}'.strip()

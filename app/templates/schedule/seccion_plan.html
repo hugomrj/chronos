@@ -1,15 +1,15 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import form_errors, icon_editar, icon_eliminar, empty_state %}
-{% block title %}Plan · {{ seccion.grado.nombre }} {{ seccion.nombre }}{% endblock %}
+{% block title %}Plan · {{ seccion.etiqueta }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
   <div>
     <a href="{{ url_for('secciones') }}" class="btn-back">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
-      Secciones
+      Divisiones
     </a>
-    <h1>Plan · {{ seccion.grado.nombre }} {{ seccion.nombre }}</h1>
+    <h1>Plan · {{ seccion.etiqueta }}</h1>
     <p>
       {{ seccion.anio_lectivo.nombre }} · {{ seccion.turno.nombre }} · {{ seccion.plantilla.nombre }}
       {% if seccion.plan %} · Plan {{ seccion.plan.nombre }}{% endif %}
@@ -161,7 +161,7 @@
 
 <section class="panel glass">
   <div class="panel-head">
-    <h2>Plan de la sección</h2>
+    <h2>Plan de la división</h2>
     <div class="plan-meter">
       <span>{{ total_horas }} / {{ disponible }} h</span>
       <div class="progress">
@@ -222,7 +222,7 @@
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('La sección no tiene materias', 'Sincronizá el plan desde el grado o agregá las materias manualmente.') }}
+  {{ empty_state('La división no tiene materias', 'Sincronizá el plan desde el grado o agregá las materias manualmente.') }}
   {% endif %}
 
   <div class="panel-foot">

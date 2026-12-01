@@ -70,7 +70,7 @@
               <td>
                 {% if c %}
                 <span class="teacher-cell">
-                  <b>{{ c.seccion_materia.seccion.grado.nombre }} {{ c.seccion_materia.seccion.nombre }}</b>
+                  <b>{{ c.seccion_materia.seccion.etiqueta }}</b>
                   <span>{{ c.seccion_materia.materia.nombre }}</span>
                   {% if colegio_actual.usa_aulas and c.aula %}<span>{{ c.aula.nombre }}</span>{% endif %}
                 </span>

@@ -157,11 +157,19 @@ CREATE TABLE seccion (
   plan_id          int  REFERENCES plan_estudio(id),
   especialidad_id  int  REFERENCES especialidad(id),
   turno_id         int  REFERENCES turno(id),
-  nombre           text NOT NULL,          -- 'A', 'B'
+  nombre           text,                   -- 'A', 'B'; NULL = sección única
   aula_base_id     int  REFERENCES aula(id),
   plantilla_id     int  REFERENCES plantilla_horario(id),
-  UNIQUE (anio_lectivo_id, grado_id, nombre)
+  CHECK (nombre IS NULL OR btrim(nombre) <> '')
 );
+
+CREATE UNIQUE INDEX uq_seccion_unica
+  ON seccion (anio_lectivo_id, grado_id)
+  WHERE nombre IS NULL;
+
+CREATE UNIQUE INDEX uq_seccion_nombre
+  ON seccion (anio_lectivo_id, grado_id, nombre)
+  WHERE nombre IS NOT NULL;
 
 -- Plan de materias por plan y curso
 CREATE TABLE plan_materia (
