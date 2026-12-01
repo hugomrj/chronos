@@ -104,7 +104,7 @@
   <a href="#plan">6. Plan de estudios</a>
   <a href="#turno">7. Turno</a>
   <a href="#estructura">8. Estructura de horario</a>
-  <a href="#seccion">9. Sección</a>
+  <a href="#seccion">9. Unidad académica y sección</a>
   <a href="#profesor">10. Profesor y disponibilidad</a>
   <a href="#horario">11. Horario (versión)</a>
   <a href="#aulas">12. Aulas: con o sin uso</a>
@@ -188,7 +188,7 @@ Lengua y Literatura
   <tr><td>Área</td><td>Campo del saber al que pertenece</td></tr>
   <tr><td>Nivel</td><td>E.E.B. o Educación Media</td></tr>
   <tr><td>Horas</td><td>Valor por defecto al agregarla a un plan</td></tr>
-  <tr><td>Especialidades</td><td>Vacío = común a todas las especialidades</td></tr>
+  <tr><td>Especialidades</td><td>Vacío = disponible para todas las especialidades</td></tr>
   <tr><td>Aula requerida</td><td>Laboratorio, informática, gimnasio (opcional)</td></tr>
 </table>
 <div class="card nota">
@@ -239,34 +239,39 @@ Bloque 9   14:20 – 15:00   clase</code></pre>
   </p>
 </div>
 
-<h2 id="seccion">9. Sección</h2>
-<p>Es una sección de un curso en el año lectivo. Es opcional: un curso puede
-tener ninguna, una o varias secciones.</p>
-<pre><code>Sin secciones:
-  1°
-
-Una sección única:
-  1°
-
-Varias:
-  1° A
-  1° B</code></pre>
-<p>La sección única no lleva letra. Cuando hay más de una, se usan A, B, C.
-La planificación (plan, turno y estructura) se asigna en <b>Secciones</b>.</p>
+<h2 id="seccion">9. Unidad académica y sección</h2>
+<p>Una <b>unidad académica</b> es un curso de un año lectivo con su plan,
+turno, estructura y sección. Se crea en <b>Planificación → Unidades académicas</b>.</p>
+<pre><code>Unidad académica
+  1er año · 2026
+  Plan:       Plan 1er año
+  Turno:      Tiempo completo
+  Estructura: Tiempo completo
+  Sección:    A</code></pre>
+<p>La <b>sección</b> es la división del curso: A, B, C. También puede quedar
+vacía para una sección única.</p>
+<pre><code>Sin sección:      1er año
+Sección única:    1er año
+Varias secciones: 1er año · A
+                  1er año · B</code></pre>
+<p>La sección es opcional: el curso puede existir sin ninguna unidad académica.
+Cuando la creás, elegís su sección o la dejás vacía.</p>
 <div class="grid2">
   <div class="card">
     <b>Curso</b>
     <p style="margin:.4rem 0 0;font-size:.9rem">El <i>qué</i>. Estable en el tiempo.</p>
-    <pre style="margin:.6rem 0 0"><code>7°</code></pre>
+    <pre style="margin:.6rem 0 0"><code>1er año</code></pre>
   </div>
   <div class="card">
-    <b>Sección</b>
-    <p style="margin:.4rem 0 0;font-size:.9rem">El <i>quién</i>. Cambia cada año.</p>
-    <pre style="margin:.6rem 0 0"><code>7° A, 7° B, 7° C</code></pre>
+    <b>Unidad académica</b>
+    <p style="margin:.4rem 0 0;font-size:.9rem">El curso en un año. Cambia cada año.</p>
+    <pre style="margin:.6rem 0 0"><code>1er año · 2026 · A</code></pre>
   </div>
 </div>
-<p>Si un curso tiene dos secciones con el mismo plan, comparten las materias pero
-<b>no el horario</b>: cada una tiene sus profesores y bloques.</p>
+<p>Dos unidades académicas del mismo curso pueden compartir el plan, pero
+<b>no el horario</b>: cada sección tiene sus propios bloques y profesores.</p>
+<p>La sección también se puede definir desde <b>Grado / Curso</b>, en el bloque
+<b>Secciones del año</b>. Ahí se agregan o quitan A, B, C.</p>
 
 <h2 id="profesor">10. Profesor y disponibilidad</h2>
 <p>Cada docente tiene:</p>
@@ -275,7 +280,7 @@ La planificación (plan, turno y estructura) se asigna en <b>Secciones</b>.</p>
   <tr><td>Materias habilitadas</td><td>El motor solo le asigna esas</td></tr>
   <tr><td>Especialidades</td><td>Requisito en materias técnicas</td></tr>
   <tr><td>Carga máxima semanal</td><td>Tope de horas por semana</td></tr>
-  <tr><td>Disponibilidad</td><td>Días y franjas en que puede dar clase</td></tr>
+  <tr><td>Disponibilidad</td><td>Franjas «disponible» en que puede dar clase. Sin franjas, no se le puede asignar horario.</td></tr>
 </table>
 <p>La misma materia puede ser fijada a un profesor desde el plan de la sección;
 si no, el motor elige entre los habilitados con carga disponible.</p>
@@ -305,23 +310,66 @@ El master decide en <b>Ajustes de instancia</b>.</p>
 </div>
 
 <h2 id="reglas">13. Reglas</h2>
-<div class="card nota">
-  <b>Una materia no se parte en el día</b>
-  <p style="margin:.4rem 0 0">
-    Si una materia tiene varias horas el mismo día, van <b>seguidas</b>. No puede
-    entrar, salir a otra materia y volver a entrar. Es una restricción fija del
-    motor; el máximo por día define cuántas horas puede tener esa sesión.
-  </p>
-</div>
-<p>Restricciones que el motor respeta al generar.</p>
+<p>Las reglas le dan criterio al motor. No son horarios: son condiciones que
+el generador intenta cumplir al elegir los bloques.</p>
+
+<h3>Obligatoria o deseable</h3>
 <table>
-  <tr><th>Tipo</th><th>Ejemplo</th></tr>
-  <tr><td>Obligatoria</td><td>Educación Física no en el último bloque</td></tr>
-  <tr><td>Deseable (ponderada)</td><td>Evitar huecos del profesor</td></tr>
-  <tr><td>Distribución</td><td>Repartir las horas de una materia en la semana</td></tr>
+  <tr><th>Tipo</th><th>Qué significa</th></tr>
+  <tr><td><b>Obligatoria</b></td><td>El motor nunca la incumple. Si no puede cumplirla, el horario no se genera.</td></tr>
+  <tr><td><b>Deseable</b></td><td>El motor la prefiere, pero puede incumplirla si no hay otra solución. El <b>peso</b> define cuánto la prefiere.</td></tr>
+</table>
+<p>El peso va de 0 a 100. No es un porcentaje: solo se compara contra otras
+reglas deseables. Una regla con peso 0 equivale a desactivarla.</p>
+
+<h3>Alcance</h3>
+<p>Una regla puede ser global o alcanzar solo a:</p>
+<pre><code>una materia
+un nivel
+un profesor
+o una combinación de los tres</code></pre>
+<p>Si no elegís ninguno, aplica a todo el colegio. Si elegís varios, deben
+cumplirse todos: por ejemplo, materia Informática + nivel Educación Media.</p>
+
+<h3>Reglas disponibles</h3>
+<table>
+  <tr><th>Regla</th><th>Qué hace</th><th>Parámetro</th></tr>
+  <tr><td>Antes del receso</td><td>Prefiere ubicar la materia antes del primer receso del día.</td><td>—</td></tr>
+  <tr><td>Evitar última hora</td><td>Prefiere no dejar la materia en el último bloque del día.</td><td>—</td></tr>
+  <tr><td>Distribuir en la semana</td><td>Prefiere repartir las horas de la materia en varios días.</td><td>—</td></tr>
+  <tr><td>Evitar huecos del profesor</td><td>Penaliza que el docente retome clases después de un hueco.</td><td>—</td></tr>
+  <tr><td>Máximo de horas diarias</td><td>Limita el total de horas que un docente dicta por día.</td><td><code>{"horas": 6}</code></td></tr>
 </table>
 
-<h2 id="flujo">14. El flujo completo</h2>
+<div class="card nota">
+  <b>Parámetros</b>
+  <p style="margin:.4rem 0 0">
+    Hoy solo <b>Máximo de horas diarias</b> usa un parámetro real:
+    <code>{"horas": 6}</code>. Los demás campos de parámetros se guardan,
+    pero no cambian el resultado del motor.
+  </p>
+</div>
+
+<h3>Cómo se combinan</h3>
+<pre><code>Restricciones duras
+  disponibilidad del profesor
+  horas semanales
+  un bloque por materia y día
+  máximo por día
+  reglas obligatorias
+        ↓
+Reglas deseables
+  se ponderan por peso
+        ↓
+Solución con el menor costo posible</code></pre>
+<p>Las restricciones duras siempre mandan. Una regla deseable nunca puede
+romper una obligatoria ni la disponibilidad.</p>
+
+<h3>Si no se genera</h3>
+<p>Una regla obligatoria puede volver imposible el horario. Por ejemplo:</p>
+<pre><code>Antes del receso + profesor solo disponible después del receso</code></pre>
+<p>El sistema avisa que no encontró solución. En ese caso hay que ampliar la
+disponibilidad, cambiar el alcance o volver la regla deseable.</p><h2 id="flujo">14. El flujo completo</h2>
 <pre><code>1. Años lectivos        → 2026, activo
 2. Niveles              → E.E.B., Educación Media
 3. Especialidades       → BATIN, BATAN        (si hay técnicos)
@@ -332,7 +380,7 @@ El master decide en <b>Ajustes de instancia</b>.</p>
 8. Estructura de horario→ 9 clases + 2 recesos por día
 9. Planes               → Plan Educación Media con 1° y sus materias
 10. Profesores          → materias, especialidades, carga, disponibilidad
-11. Secciones           → 1° A (curso + plan + turno + estructura)
+11. Unidades académicas → 1° · 2026 · A (plan + turno + estructura)
 12. Horarios            → generar, revisar, publicar</code></pre>
 <p>El resultado:</p>
 <pre><code>1° A · 2026 · Jornada completa
@@ -359,6 +407,8 @@ borrador (se generan las demás) y aparece el aviso amarillo.
 <b>las franjas en que puede estar en el colegio</b>. Si un profesor tiene
 cargado solo el martes, el resto de los días queda fuera: no se asume que
 puede en los días sin franja.</p>
+<p>Si no tiene ninguna franja <b>disponible</b>, el sistema no le asigna
+horario. Las franjas <b>no disponible</b> siempre se descartan.</p>
 <p>La cuenta es:</p>
 <pre><code>bloques posibles en sus franjas
   limitados por el máximo por día del plan
@@ -379,7 +429,7 @@ pide 4, faltan 3.</p>
 curso, sus horas, máximo por día y bloque doble se copian automáticamente a
 todas las secciones que usan ese plan. No hace falta sincronizar a mano.</p>
 <p>El aviso aparece solo si quedaron datos viejos de una sección creada antes de
-este comportamiento. En ese caso: Secciones → abrir la sección → Plan →
+este comportamiento. En ese caso: Unidades académicas → abrir la unidad → Plan →
 <b>Sincronizar desde el plan</b>.</p>
 <p>Si editás una materia directamente en el plan de una sección, ese ajuste vale
 hasta que vuelvas a guardar el plan del curso: el plan lo sobrescribe.</p>
@@ -417,7 +467,8 @@ Hay que ampliar la estructura o bajar horas del plan.</p>
   <p style="margin:.5rem 0 0;font-size:.9rem">
     <span class="pill">Nivel</span> etapa ·
     <span class="pill">Curso</span> año de la etapa ·
-    <span class="pill">Sección</span> sección ·
+    <span class="pill">Unidad académica</span> curso + año + plan ·
+    <span class="pill">Sección</span> A, B, C ·
     <span class="pill">Plan</span> materias del curso ·
     <span class="pill">Estructura</span> horas disponibles ·
     <span class="pill">Horario</span> resultado

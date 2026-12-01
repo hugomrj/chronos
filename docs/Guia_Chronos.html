@@ -212,8 +212,8 @@
       <tr><td><b>Profesores → Listado</b></td><td>Docentes, materias que pueden dictar y su carga máxima.</td></tr>
       <tr><td><b>Profesores → Disponibilidad</b></td><td>Días y horarios en que cada docente puede dar clases.</td></tr>
       <tr><td><b>Planificación → Estructura de horarios</b></td><td>Horas de clase y recesos de cada turno.</td></tr>
-      <tr><td><b>Grados → Plan</b></td><td>Materias, horas semanales y tipo de plan de cada grado. Las áreas se heredan de la materia.</td></tr>
-      <tr><td><b>Planificación → Secciones y plan</b></td><td>Los cursos concretos (A, B) con su profesor por materia.</td></tr>
+      <tr><td><b>Grados → Plan</b></td><td>Materias, horas semanales y máximo por día de cada grado. Las áreas se heredan de la materia.</td></tr>
+      <tr><td><b>Planificación → Unidades académicas</b></td><td>El curso en un año (plan, turno, estructura y sección A/B/C), con su profesor por materia.</td></tr>
       <tr><td><b>Planificación → Reglas</b></td><td>Preferencias pedagógicas opcionales.</td></tr>
       <tr><td><b>Planificación → Horarios</b></td><td>Generar, revisar y publicar el horario.</td></tr>
       <tr><td><b>Planificación → Reportes</b></td><td>Distribución de materias, horarios de docentes y horario general.</td></tr>
@@ -300,7 +300,7 @@
     <li><b>Disponible</b> (verde): el docente solo podrá dar clases dentro de estas franjas.</li>
     <li><b>No disponible</b> (rojo): siempre se descartan, con el motivo que quieras dejar asentado.</li>
   </ul>
-  <div class="nota"><b>Tranquilidad:</b> si un profesor no tiene franjas cargadas, se entiende que puede dar clase en cualquier horario.</div>
+  <div class="alerta"><b>Importante:</b> si un profesor no tiene ninguna franja <b>disponible</b>, el sistema no le puede asignar horario. Cargá al menos una franja verde.</div>
   <p>Las franjas no pueden superponerse entre sí; el sistema lo controla y avisa si hay conflicto.</p>
   <div class="nota"><b>Formularios y listados:</b> en las pantallas de estructura, al abrir un formulario se oculta el listado para evitar confusiones. Al cerrar o guardar, vuelve.</div>
 
@@ -322,8 +322,8 @@
   <table>
     <thead><tr><th style="width: 40%">Dónde</th><th>Para qué</th></tr></thead>
     <tbody>
-      <tr><td><b>Planes → Materias por curso</b></td><td>Define las materias, horas semanales y tipo de plan (común, específico u optativo) de cada curso dentro del plan. Las áreas se heredan de la materia.</td></tr>
-      <tr><td><b>Secciones → Plan</b></td><td>Cada curso concreto puede tener ajustes propios y docentes asignados.</td></tr>
+      <tr><td><b>Planes → Materias por curso</b></td><td>Define las materias, horas semanales, máximo por día y bloque doble de cada curso dentro del plan. Las áreas se heredan de la materia.</td></tr>
+      <tr><td><b>Unidades académicas → Plan</b></td><td>Cada curso del año puede tener ajustes propios y docentes asignados.</td></tr>
     </tbody>
   </table>
   <p>La especialidad forma parte de la clave del plan: podés tener dos planes con el mismo nombre si pertenecen a especialidades distintas (por ejemplo «Técnico BATIN» y «Técnico BATAN»).</p>
@@ -334,35 +334,100 @@
     En ese caso no se puede generar el horario hasta que se ajuste.
   </div>
 
-  <h2><span class="num">8</span>Crear las secciones</h2>
-  <p>Una sección es un curso concreto: por ejemplo, <i>1er grado, turno mañana, división A</i>. Para crearla elegís:</p>
+  <h2><span class="num">8</span>Crear unidades académicas y secciones</h2>
+  <p>
+    Una <b>unidad académica</b> es un curso en un año lectivo. Por ejemplo:
+    <i>1er año 2026, plan de 1er año, turno tiempo completo, sección A</i>.
+  </p>
+  <p>Se crea en <b>Planificación → Unidades académicas</b> y se elige:</p>
   <ul>
-    <li>Grado y turno.</li>
-    <li>Nombre o división (A, B, Única).</li>
-    <li>Plantilla de horario del turno.</li>
-    <li>Aula base (opcional).</li>
+    <li>Grado o curso.</li>
+    <li>Plan de estudios (opcional).</li>
+    <li>Turno (opcional).</li>
+    <li>Sección: A, B, C o vacío para única.</li>
+    <li>Estructura de horario (opcional).</li>
   </ul>
-  <p>Después, en el <b>Plan</b> de cada sección, podés asignar el profesor de cada materia y fijarlo, para que el generador no lo cambie.</p>
+  <p>
+    Las secciones A, B y C también se pueden definir desde
+    <b>Grado / Curso → Secciones del año</b>. Si el curso tiene una sola,
+    puede quedar como sección única, sin letra.
+  </p>
+  <p>
+    Después, en el <b>Plan</b> de cada unidad académica, podés asignar el
+    profesor de cada materia y fijarlo para que el generador no lo cambie.
+  </p>
 
-  <h2><span class="num">9</span>Reglas del horario</h2>
-  <p>Las reglas le dan criterio pedagógico al resultado. Pueden ser:</p>
-  <ul>
-    <li><b>Obligatorias</b>: nunca se incumplen.</li>
-    <li><b>Deseables</b>: se cumplen en la medida de lo posible, según su <b>peso</b>.</li>
-  </ul>
+<h2><span class="num">9</span>Reglas del horario</h2>
+  <p>
+    Las reglas no son horarios: son criterios que el motor intenta respetar.
+    Se configuran en <b>Planificación → Reglas</b>.
+  </p>
+
+  <h3>Obligatoria o deseable</h3>
   <table>
-    <thead><tr><th style="width: 40%">Regla</th><th>Qué busca</th></tr></thead>
+    <thead><tr><th style="width: 30%">Tipo</th><th>Qué significa</th></tr></thead>
     <tbody>
-      <tr><td>Antes del receso</td><td>Ubicar una materia antes del primer receso del día.</td></tr>
-      <tr><td>Evitar última hora</td><td>No dejar una materia en el último bloque.</td></tr>
-      <tr><td>Distribuir en la semana</td><td>Repartir las horas de una materia entre varios días.</td></tr>
-      <tr><td>Evitar huecos del profesor</td><td>Evitar horas libres entre clases del mismo docente.</td></tr>
-      <tr><td>Máximo de horas diarias</td><td>Limitar cuántas horas seguidas dicta un docente por día.</td></tr>
+      <tr><td><b>Obligatoria</b></td><td>Nunca se incumple. Si no se puede cumplir, el horario no se genera.</td></tr>
+      <tr><td><b>Deseable</b></td><td>Se intenta cumplir según su peso. Puede incumplirse si no hay otra solución.</td></tr>
     </tbody>
   </table>
-  <p>Cada regla puede aplicarse a todo el colegio o solo a una materia, un nivel o un profesor.</p>
+  <p>
+    El <b>peso</b> va de 0 a 100 y solo sirve para comparar reglas deseables.
+    No es un porcentaje. Peso 0 equivale a desactivarla.
+  </p>
 
-  <h2><span class="num">10</span>Generar el horario</h2>
+  <h3>Alcance</h3>
+  <p>Cada regla puede aplicarse a:</p>
+  <ul>
+    <li>todo el colegio;</li>
+    <li>una materia;</li>
+    <li>un nivel;</li>
+    <li>un profesor;</li>
+    <li>o una combinación, por ejemplo materia + nivel.</li>
+  </ul>
+  <p>Si no elegís nada, la regla es global. Si elegís varios, se deben cumplir todos.</p>
+
+  <h3>Reglas disponibles</h3>
+  <table>
+    <thead><tr><th style="width: 32%">Regla</th><th>Qué busca</th><th>Parámetro</th></tr></thead>
+    <tbody>
+      <tr><td>Antes del receso</td><td>Ubicar la materia antes del primer receso del día.</td><td>—</td></tr>
+      <tr><td>Evitar última hora</td><td>No dejar la materia en el último bloque del día.</td><td>—</td></tr>
+      <tr><td>Distribuir en la semana</td><td>Repartir las horas de la materia en varios días.</td><td>—</td></tr>
+      <tr><td>Evitar huecos del profesor</td><td>Evitar horas libres entre las clases del docente.</td><td>—</td></tr>
+      <tr><td>Máximo de horas diarias</td><td>Limitar el total de horas que dicta un docente por día.</td><td><code>{"horas": 6}</code></td></tr>
+    </tbody>
+  </table>
+  <div class="nota">
+    Hoy solo <b>Máximo de horas diarias</b> usa un parámetro real.
+    Los demás parámetros se guardan, pero no modifican el resultado.
+  </div>
+
+  <h3>Crear una regla</h3>
+  <div class="paso">
+    <div class="n">1</div>
+    <div><b>Planificación → Reglas → Nueva regla</b><p>Elegí el tipo de regla.</p></div>
+  </div>
+  <div class="paso">
+    <div class="n">2</div>
+    <div><b>Definir alcance</b><p>Materia, nivel, profesor o vacío para todo el colegio.</p></div>
+  </div>
+  <div class="paso">
+    <div class="n">3</div>
+    <div><b>Elegir obligatoria o deseable</b><p>Si es deseable, ajustá el peso.</p></div>
+  </div>
+  <div class="paso">
+    <div class="n">4</div>
+    <div><b>Guardar y generar</b><p>La regla se aplica en la próxima generación.</p></div>
+  </div>
+
+  <div class="alerta">
+    Una regla obligatoria puede volver imposible el horario. Por ejemplo,
+    «antes del receso» para un profesor que solo puede después del receso.
+    En ese caso el sistema avisa y no genera.
+  </div>
+
+<h2><span class="num">10</span>Generar el horario</h2>
   <div class="paso">
     <div class="n">1</div>
     <div><b>Ir a Planificación → Horarios</b><p>Elegí el turno y, si querés, un nombre para la versión.</p></div>
@@ -429,7 +494,7 @@
     <li><b>Horario individual docente</b>: la grilla de un docente con sus horas totales y sus materias,
         separada por ciclo y por turno (por ejemplo “Secundaria · Mañana” y “Secundaria · Tarde”).
         Se imprime desde <i>Horarios docentes</i>.</li>
-    <li><b>Distribución de materias</b>: materias por área y tipo de plan, horas semanales y docente
+    <li><b>Distribución de materias</b>: materias por área, horas semanales y docente
         asignado en cada sección. Se filtra por año, plan y grado.</li>
     <li><b>Presentación para el cliente</b>: resumen visual de funcionalidades en <code>/presentacion</code>.</li>
     <li><b>Imprimir</b>: genera una versión limpia, sin menús, en horizontal, lista para entregar.</li>
