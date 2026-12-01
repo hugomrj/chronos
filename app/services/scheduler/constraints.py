@@ -40,24 +40,25 @@ def pares_consecutivos(bloques):
 def profesor_disponible(profesor, bloque):
     """Aplica la semántica del esquema para disponibilidad/no disponibilidad.
 
-    Si el profesor tiene franjas "disponible" cargadas, solo puede dar clase
-    dentro de ellas: los días sin franja quedan fuera. Si no tiene ninguna,
-    puede en cualquier bloque salvo los marcados como "no_disponible".
+    Solo puede dar clase dentro de una franja "disponible". Sin franjas
+    disponibles, el profesor no se puede asignar.
     """
     filas = list(profesor.disponibilidad)
     if not filas:
-        return True
+        return False
 
     disponibles = [f for f in filas if f.tipo == 'disponible']
-    if disponibles:
-        dentro = any(
-            f.dia_semana == bloque.dia_semana
-            and f.hora_desde <= bloque.hora_inicio
-            and f.hora_hasta >= bloque.hora_fin
-            for f in disponibles
-        )
-        if not dentro:
-            return False
+    if not disponibles:
+        return False
+
+    dentro = any(
+        f.dia_semana == bloque.dia_semana
+        and f.hora_desde <= bloque.hora_inicio
+        and f.hora_hasta >= bloque.hora_fin
+        for f in disponibles
+    )
+    if not dentro:
+        return False
 
     for f in filas:
         if f.tipo != 'no_disponible':
