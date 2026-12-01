@@ -12,10 +12,12 @@
     <h1>Plan de estudios · {{ plan.nombre }}</h1>
     <p>{{ grado.nivel.nombre }} · {{ grado.nombre }} · {{ items|length }} materia(s) · {{ items|sum(attribute='horas_semanales') }} horas semanales</p>
   </div>
+  {% if not (request.args.get('nuevo') or edit or form) %}
   <a href="{{ url_for('grado_plan', grado_id=grado.id, nuevo=1) }}" class="btn btn-primary">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     Agregar materia
   </a>
+  {% endif %}
 </div>
 
 {% if request.args.get('nuevo') or edit or form %}
