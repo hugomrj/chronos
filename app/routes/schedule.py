@@ -142,7 +142,7 @@ def register_schedule_routes(app):
         if grado_sel:
             planes = planes.filter(PlanEstudio.nivel_id == grado_sel.nivel_id)
         return dict(
-            crumb='Divisiones',
+            crumb='Secciones',
             anio=anio,
             items=items,
             cursos_sin_seccion=cursos_sin_seccion,
@@ -476,7 +476,7 @@ def register_schedule_routes(app):
 
         return render_template(
             'schedule/grado_secciones.html',
-            crumb=f'Divisiones · {grado.nombre}',
+            crumb=f'Secciones · {grado.nombre}',
             grado=grado, anio=anio, secciones=secciones,
         )
 
@@ -628,7 +628,7 @@ def register_schedule_routes(app):
 
         db.session.commit()
         if con_celdas:
-            flash(f'Materia quitada del plan. {con_celdas} división(es) la '
+            flash(f'Materia quitada del plan. {con_celdas} sección(es) la '
                   f'conservan porque tienen clases ya ubicadas.', 'warning')
         else:
             flash('Materia quitada del plan del grado y de sus secciones.', 'success')
@@ -664,7 +664,7 @@ def register_schedule_routes(app):
     @app.route('/secciones/crear/<int:grado_id>', methods=['POST'])
     @login_required
     def seccion_crear_implicita(grado_id):
-        """Crea la división A de un curso que todavía no tiene ninguna."""
+        """Crea la sección A de un curso que todavía no tiene ninguna."""
         colegio = _colegio()
         if not colegio:
             return redirect(url_for('dashboard'))
@@ -680,7 +680,7 @@ def register_schedule_routes(app):
                 anio_lectivo_id=anio.id, grado_id=grado.id, nombre=None)
             db.session.add(seccion)
             db.session.commit()
-            flash(f'Se creó la división única de {grado.nombre}.', 'success')
+            flash(f'Se creó la sección única de {grado.nombre}.', 'success')
         return redirect(url_for('secciones', editar=seccion.id))
 
     @app.route('/secciones/guardar', methods=['POST'])
@@ -744,7 +744,7 @@ def register_schedule_routes(app):
         if (item and item.plan_id and plan and item.plan_id != plan.id
                 and HorarioCelda.query.filter_by(seccion_id=item.id).first()):
             errors.append(
-                'La división ya tiene horario generado. Eliminá esa versión '
+                'La sección ya tiene horario generado. Eliminá esa versión '
                 'antes de cambiarle el plan.')
 
         if grado:
@@ -753,11 +753,11 @@ def register_schedule_routes(app):
                 if item is None or x.id != item.id]
             if nombre is None and otras:
                 errors.append(
-                    'El curso ya tiene secciones. Definí una división (A, B…).')
+                    'El curso ya tiene secciones. Definí una sección (A, B…).')
             if nombre and any(not x.nombre for x in otras):
                 errors.append(
-                    'El curso ya tiene una división única. Eliminala o ponele '
-                    'una división antes de agregar otra.')
+                    'El curso ya tiene una sección única. Eliminala o ponele '
+                    'una sección antes de agregar otra.')
 
         if errors:
             return render_template('schedule/secciones.html',
@@ -765,7 +765,7 @@ def register_schedule_routes(app):
                                                      form=request.form,
                                                      errors=errors))
 
-        # Al planificar una división, el plan puede no incluir todavía el curso.
+        # Al planificar una sección, el plan puede no incluir todavía el curso.
         if plan and grado and plan not in grado.planes:
             db.session.add(PlanGrado(plan_id=plan.id, grado_id=grado.id))
             db.session.flush()
@@ -811,14 +811,14 @@ def register_schedule_routes(app):
 
         try:
             db.session.commit()
-            flash('División guardada correctamente.', 'success')
+            flash('Sección guardada correctamente.', 'success')
         except IntegrityError:
             db.session.rollback()
-            flash('Ya existe una división con ese nombre en el curso.', 'error')
+            flash('Ya existe una sección con ese nombre en el curso.', 'error')
             return redirect(url_for('secciones'))
 
         if not item.materias:
-            flash('La división quedó sin materias: el plan no tiene materias '
+            flash('La sección quedó sin materias: el plan no tiene materias '
                   'cargadas para este curso.', 'warning')
 
         total = sum(sm.horas_semanales for sm in item.materias)
@@ -852,7 +852,7 @@ def register_schedule_routes(app):
         aula = db.session.get(Aula, parse_int(request.form.get('aula_base_id')))
 
         if not ids:
-            flash('Seleccioná al menos una división.', 'warning')
+            flash('Seleccioná al menos una sección.', 'warning')
             return redirect(url_for('secciones'))
         if not plan or not turno or not plantilla:
             flash('Elegí plan, turno y estructura para las seleccionadas.', 'warning')
@@ -906,9 +906,9 @@ def register_schedule_routes(app):
             planificadas += 1
 
         db.session.commit()
-        flash(f'{planificadas} división(es) planificadas.', 'success')
+        flash(f'{planificadas} sección(es) planificadas.', 'success')
         if omitidas:
-            flash(f'{omitidas} división(es) no se pudieron planificar.', 'warning')
+            flash(f'{omitidas} sección(es) no se pudieron planificar.', 'warning')
         grado_filtro = request.form.get('grado_filtro', type=int)
         return redirect(url_for('secciones', grado_id=grado_filtro))
 
@@ -922,10 +922,10 @@ def register_schedule_routes(app):
         try:
             db.session.delete(item)
             db.session.commit()
-            flash('División eliminada.', 'success')
+            flash('Sección eliminada.', 'success')
         except IntegrityError:
             db.session.rollback()
-            flash('No se puede eliminar: la división tiene horarios generados.', 'error')
+            flash('No se puede eliminar: la sección tiene horarios generados.', 'error')
         return redirect(url_for('secciones'))
 
     # ------------------------------------------------------------------
@@ -939,7 +939,7 @@ def register_schedule_routes(app):
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
         if not _planificada(seccion):
-            flash('Planificá la división antes de cargar sus materias.', 'warning')
+            flash('Planificá la sección antes de cargar sus materias.', 'warning')
             return redirect(url_for('secciones', editar=seccion.id))
 
         edit = None
@@ -960,7 +960,7 @@ def register_schedule_routes(app):
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
         if not _planificada(seccion):
-            flash('Planificá la división antes de cargar sus materias.', 'warning')
+            flash('Planificá la sección antes de cargar sus materias.', 'warning')
             return redirect(url_for('secciones', editar=seccion.id))
 
         sm_id = request.form.get('sm_id', type=int)
@@ -996,7 +996,7 @@ def register_schedule_routes(app):
         elif materia.especialidades and (
                 not seccion.especialidad or
                 seccion.especialidad not in materia.especialidades):
-            errors.append('La materia no pertenece a la especialidad de la división.')
+            errors.append('La materia no pertenece a la especialidad de la sección.')
         if horas is None or horas < 1:
             errors.append('Las horas semanales deben ser mayores a cero.')
         if max_dia < 1:
@@ -1028,7 +1028,7 @@ def register_schedule_routes(app):
                 )
         if edit is None and materia and SeccionMateria.query.filter_by(
                 seccion_id=seccion.id, materia_id=materia.id).first():
-            errors.append('Esa materia ya está en el plan de la división.')
+            errors.append('Esa materia ya está en el plan de la sección.')
 
         if errors:
             return render_template('schedule/seccion_plan.html',
@@ -1050,7 +1050,7 @@ def register_schedule_routes(app):
 
         try:
             db.session.commit()
-            flash('Plan de la división actualizado.', 'success')
+            flash('Plan de la sección actualizado.', 'success')
         except IntegrityError:
             db.session.rollback()
             flash('No se pudo guardar la materia en el plan.', 'error')
@@ -1075,7 +1075,7 @@ def register_schedule_routes(app):
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
         if not _planificada(seccion):
-            flash('Planificá la división antes de quitar materias.', 'warning')
+            flash('Planificá la sección antes de quitar materias.', 'warning')
             return redirect(url_for('secciones', editar=seccion.id))
         item = db.session.get(SeccionMateria, sm_id)
         if not item or item.seccion_id != seccion.id:
@@ -1098,7 +1098,7 @@ def register_schedule_routes(app):
             return redirect(url_for('dashboard'))
         seccion = _seccion(seccion_id, colegio)
         if not _planificada(seccion):
-            flash('Planificá la división antes de sincronizar.', 'warning')
+            flash('Planificá la sección antes de sincronizar.', 'warning')
             return redirect(url_for('secciones', editar=seccion.id))
 
         creados = actualizados = 0

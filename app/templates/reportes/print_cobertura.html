@@ -18,7 +18,7 @@
   .foot { margin-top:6mm; color:#6B7280; font-size:8pt; }
 </style></head><body>
 <h1>Cobertura del horario</h1>
-<div class="meta">{{ colegio.nombre }} · {{ anio.nombre if anio else 'Sin año' }} · {{ datos.resumen.secciones }} división(es)</div>
+<div class="meta">{{ colegio.nombre }} · {{ anio.nombre if anio else 'Sin año' }} · {{ datos.resumen.secciones }} sección(es)</div>
 
 <div class="cards">
   <div class="card"><div class="n">{{ datos.resumen.plan }}</div><div class="l">Horas planificadas</div></div>
@@ -27,9 +27,9 @@
   <div class="card"><div class="n">{{ datos.resumen.cobertura }} %</div><div class="l">Cobertura</div></div>
 </div>
 
-<h2>Por división</h2>
+<h2>Por sección</h2>
 <table>
-  <tr><th>División</th><th>Nivel</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th><th class="num">%</th></tr>
+  <tr><th>Sección</th><th>Nivel</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th><th class="num">%</th></tr>
   {% for f in datos.secciones %}
   <tr><td>{{ f.seccion.etiqueta }}</td>
       <td>{{ f.seccion.grado.nivel.nombre }}</td>
@@ -62,7 +62,7 @@
 <h2>Horas sin cubrir</h2>
 {% if datos.sin_cubrir %}
 <table>
-  <tr><th>División</th><th>Materia</th><th>Área</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th></tr>
+  <tr><th>Sección</th><th>Materia</th><th>Área</th><th class="num">Plan</th><th class="num">Asignadas</th><th class="num">Faltan</th></tr>
   {% for f in datos.sin_cubrir %}
   <tr><td>{{ f.seccion.etiqueta }}</td>
       <td>{{ f.materia.nombre }}</td>

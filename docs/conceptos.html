@@ -104,7 +104,7 @@
   <a href="#plan">6. Plan de estudios</a>
   <a href="#turno">7. Turno</a>
   <a href="#estructura">8. Estructura de horario</a>
-  <a href="#seccion">9. División</a>
+  <a href="#seccion">9. Sección</a>
   <a href="#profesor">10. Profesor y disponibilidad</a>
   <a href="#horario">11. Horario (versión)</a>
   <a href="#aulas">12. Aulas: con o sin uso</a>
@@ -122,16 +122,16 @@ Educación Media   → 1°, 2°, 3°</code></pre>
 cursos, especialidades y materias.</p>
 
 <h2 id="curso">2. Curso (grado)</h2>
-<p>Es un año de esa etapa, <b>sin división</b>.</p>
+<p>Es un año de esa etapa, <b>sin sección</b>.</p>
 <pre><code>E.E.B.
   └── 7°          ← curso
 
 Educación Media
   └── 1°          ← curso</code></pre>
 <div class="card nota">
-  <b>Curso ≠ división</b>
+  <b>Curso ≠ sección</b>
   <p style="margin:.4rem 0 0">
-    El curso es la unidad académica (<code>7°</code>). La división es la división
+    El curso es la unidad académica (<code>7°</code>). La sección es la sección
     (<code>A</code>, <code>B</code>). Un curso puede tener muchas secciones y pertenecer
     a varios planes.
   </p>
@@ -153,10 +153,10 @@ Educación Media
     </p>
   </div>
   <div class="card">
-    <b>En la división</b>
+    <b>En la sección</b>
     <pre><code>Curso 1°
-  División A · plan BATIN
-  División B · plan BATAN</code></pre>
+  Sección A · plan BATIN
+  Sección B · plan BATAN</code></pre>
     <p style="margin:0;font-size:.85rem;color:#9baba6">
       Un curso, dos secciones con planes distintos.
     </p>
@@ -239,20 +239,20 @@ Bloque 9   14:20 – 15:00   clase</code></pre>
   </p>
 </div>
 
-<h2 id="seccion">9. División</h2>
-<p>Es una división de un curso en el año lectivo. Es opcional: un curso puede
+<h2 id="seccion">9. Sección</h2>
+<p>Es una sección de un curso en el año lectivo. Es opcional: un curso puede
 tener ninguna, una o varias secciones.</p>
 <pre><code>Sin secciones:
   1°
 
-Una división única:
+Una sección única:
   1°
 
 Varias:
   1° A
   1° B</code></pre>
-<p>La división única no lleva letra. Cuando hay más de una, se usan A, B, C.
-La planificación (plan, turno y estructura) se asigna en <b>Divisiones</b>.</p>
+<p>La sección única no lleva letra. Cuando hay más de una, se usan A, B, C.
+La planificación (plan, turno y estructura) se asigna en <b>Secciones</b>.</p>
 <div class="grid2">
   <div class="card">
     <b>Curso</b>
@@ -260,7 +260,7 @@ La planificación (plan, turno y estructura) se asigna en <b>Divisiones</b>.</p>
     <pre style="margin:.6rem 0 0"><code>7°</code></pre>
   </div>
   <div class="card">
-    <b>División</b>
+    <b>Sección</b>
     <p style="margin:.4rem 0 0;font-size:.9rem">El <i>quién</i>. Cambia cada año.</p>
     <pre style="margin:.6rem 0 0"><code>7° A, 7° B, 7° C</code></pre>
   </div>
@@ -277,7 +277,7 @@ La planificación (plan, turno y estructura) se asigna en <b>Divisiones</b>.</p>
   <tr><td>Carga máxima semanal</td><td>Tope de horas por semana</td></tr>
   <tr><td>Disponibilidad</td><td>Días y franjas en que puede dar clase</td></tr>
 </table>
-<p>La misma materia puede ser fijada a un profesor desde el plan de la división;
+<p>La misma materia puede ser fijada a un profesor desde el plan de la sección;
 si no, el motor elige entre los habilitados con carga disponible.</p>
 
 <h2 id="horario">11. Horario (versión)</h2>
@@ -290,14 +290,14 @@ docente.</p>
 <p>Al regenerar, se pueden <b>fijar</b> celdas para que el motor las respete.</p>
 
 <h2 id="aulas">12. Aulas: con o sin uso</h2>
-<p>Algunos colegios trabajan con aulas; otros solo con profesor y división.
+<p>Algunos colegios trabajan con aulas; otros solo con profesor y sección.
 El master decide en <b>Ajustes de instancia</b>.</p>
 <table>
   <tr><th></th><th>Con aulas</th><th>Sin aulas</th></tr>
   <tr><td>Menú Aulas</td><td>visible</td><td>oculto</td></tr>
   <tr><td>Campo “Aula requerida”</td><td>visible</td><td>oculto</td></tr>
   <tr><td>Motor</td><td>asigna aula a cada clase</td><td>no asigna ni controla aulas</td></tr>
-  <tr><td>Choques controlados</td><td>profesor, división y aula</td><td>profesor y división</td></tr>
+  <tr><td>Choques controlados</td><td>profesor, sección y aula</td><td>profesor y sección</td></tr>
 </table>
 <div class="card warn">
   Cambiar esta opción <b>no reestructura</b> los horarios existentes: hay que generarlos
@@ -332,7 +332,7 @@ El master decide en <b>Ajustes de instancia</b>.</p>
 8. Estructura de horario→ 9 clases + 2 recesos por día
 9. Planes               → Plan Educación Media con 1° y sus materias
 10. Profesores          → materias, especialidades, carga, disponibilidad
-11. Divisiones           → 1° A (curso + plan + turno + estructura)
+11. Secciones           → 1° A (curso + plan + turno + estructura)
 12. Horarios            → generar, revisar, publicar</code></pre>
 <p>El resultado:</p>
 <pre><code>1° A · 2026 · Jornada completa
@@ -372,16 +372,16 @@ pide 4, faltan 3.</p>
       (por defecto 2).</li>
 </ul>
 
-<h3>La división no coincide con el plan</h3>
+<h3>La sección no coincide con el plan</h3>
 <pre><code>1° A: Informática no coincide con el plan
-(división: 4 h, máx. 1/día; plan: 4 h, máx. 6/día). Sincronizá la división.</code></pre>
+(sección: 4 h, máx. 1/día; plan: 4 h, máx. 6/día). Sincronizá la sección.</code></pre>
 <p><b>El plan es la fuente de verdad.</b> Al guardar una materia en el plan del
 curso, sus horas, máximo por día y bloque doble se copian automáticamente a
 todas las secciones que usan ese plan. No hace falta sincronizar a mano.</p>
-<p>El aviso aparece solo si quedaron datos viejos de una división creada antes de
-este comportamiento. En ese caso: Divisiones → abrir la división → Plan →
+<p>El aviso aparece solo si quedaron datos viejos de una sección creada antes de
+este comportamiento. En ese caso: Secciones → abrir la sección → Plan →
 <b>Sincronizar desde el plan</b>.</p>
-<p>Si editás una materia directamente en el plan de una división, ese ajuste vale
+<p>Si editás una materia directamente en el plan de una sección, ese ajuste vale
 hasta que vuelvas a guardar el plan del curso: el plan lo sobrescribe.</p>
 
 <h3>El plan pide más horas que los bloques de la estructura</h3>
@@ -398,11 +398,11 @@ Cargá aulas en <b>Estructura → Aulas</b>, o desactivá el uso de aulas en
 
 <h3>“No hay profesor habilitado y disponible”</h3>
 <p>Ningún docente tiene esa materia habilitada, o los que la tienen no están
-disponibles en los bloques de esa división, o ya alcanzaron su carga máxima.</p>
+disponibles en los bloques de esa sección, o ya alcanzaron su carga máxima.</p>
 
 <h3>“Ya existe el curso «1°» en BATIN”</h3>
-<p>La clave del curso es nombre + nivel + especialidad. Si querés otra división del
-mismo curso, va en la <b>división</b>, no en el curso.</p>
+<p>La clave del curso es nombre + nivel + especialidad. Si querés otra sección del
+mismo curso, va en la <b>sección</b>, no en el curso.</p>
 
 <h3>“Algún curso no pertenece al nivel elegido”</h3>
 <p>En el plan se eligió un ciclo y se agregó un curso de otro ciclo. Al cambiar el
@@ -417,7 +417,7 @@ Hay que ampliar la estructura o bajar horas del plan.</p>
   <p style="margin:.5rem 0 0;font-size:.9rem">
     <span class="pill">Nivel</span> etapa ·
     <span class="pill">Curso</span> año de la etapa ·
-    <span class="pill">División</span> división ·
+    <span class="pill">Sección</span> sección ·
     <span class="pill">Plan</span> materias del curso ·
     <span class="pill">Estructura</span> horas disponibles ·
     <span class="pill">Horario</span> resultado

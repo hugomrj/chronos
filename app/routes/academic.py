@@ -330,7 +330,7 @@ def register_academic_routes(app):
             db.session.add(item)
         db.session.flush()
 
-        # Divisiones del año: se crean, renombran o eliminan con el curso.
+        # Secciones del año: se crean, renombran o eliminan con el curso.
         anio = anio_activo(colegio.id)
         nombres = request.form.getlist('sec_nombre')
         ids_division = request.form.getlist('sec_id')
@@ -347,7 +347,7 @@ def register_academic_routes(app):
                     continue
                 if HorarioCelda.query.filter_by(seccion_id=division.id).first():
                     errores_div.append(
-                        f'No se eliminó la división {division.nombre or "única"}: '
+                        f'No se eliminó la sección {division.nombre or "única"}: '
                         f'tiene horario generado.')
                     continue
                 db.session.delete(division)
@@ -363,22 +363,22 @@ def register_academic_routes(app):
                 division = db.session.get(Seccion, sec_id) if sec_id else None
                 if division and (division.anio_lectivo_id != anio.id
                                  or division.grado_id != item.id):
-                    errores_div.append('Una división no pertenece a este curso.')
+                    errores_div.append('Una sección no pertenece a este curso.')
                     continue
                 otras = [x for x in Seccion.query.filter_by(
                     anio_lectivo_id=anio.id, grado_id=item.id).all()
                     if division is None or x.id != division.id]
                 if any((x.nombre or None) == nombre_div for x in otras):
                     errores_div.append(
-                        f'Ya existe la división {nombre_div or "única"}.')
+                        f'Ya existe la sección {nombre_div or "única"}.')
                     continue
                 if nombre_div is None and any(x.nombre for x in otras):
                     errores_div.append(
-                        'No se puede mezclar una división única con A, B, C.')
+                        'No se puede mezclar una sección única con A, B, C.')
                     continue
                 if nombre_div and any(not x.nombre for x in otras):
                     errores_div.append(
-                        'Ya existe una división única. Ponele una letra antes '
+                        'Ya existe una sección única. Ponele una letra antes '
                         'de agregar otras.')
                     continue
                 if division is None:

@@ -96,7 +96,7 @@
 
 <div class="tabs" style="margin-bottom: 0.75rem; width: fit-content;">
   <a class="tab {{ 'on' if vista != 'profesor' }}"
-     href="{{ url_for('horario_detalle', version_id=version.id, seccion_id=seleccionada.id if seleccionada else None) }}">Por división</a>
+     href="{{ url_for('horario_detalle', version_id=version.id, seccion_id=seleccionada.id if seleccionada else None) }}">Por sección</a>
   <a class="tab {{ 'on' if vista == 'profesor' }}"
      href="{{ url_for('horario_detalle', version_id=version.id, vista='profesor') }}">Por profesor</a>
 </div>
@@ -135,7 +135,7 @@
       <tr>
         <th class="c-state">Día</th>
         <th class="c-state">Hora</th>
-        <th>División</th>
+        <th>Sección</th>
         <th>Materia</th>
         {% if colegio_actual.usa_aulas %}<th class="c-state">Aula</th>{% endif %}
         <th class="c-state">Fijada</th>
@@ -161,7 +161,7 @@
 
 {% else %}
 {% if secciones|length > 1 %}
-<div class="sec-tabs" role="tablist" aria-label="Divisiones del horario">
+<div class="sec-tabs" role="tablist" aria-label="Secciones del horario">
   {% for s in secciones %}
   <a class="sec-tab {{ 'on' if seleccionada and s.id == seleccionada.id }}"
      role="tab" aria-selected="{{ 'true' if seleccionada and s.id == seleccionada.id else 'false' }}"

@@ -4,7 +4,7 @@
 
 {% block content %}
 {{ page_head(plan.nombre,
-             (plan.nivel.nombre ~ ((' · ' ~ plan.especialidad.nombre) if plan.especialidad else ' · Sin especialidad'))) }}
+             (plan.nivel.nombre ~ ((' · ' ~ plan.especialidad.nombre) if plan.especialidad else ''))) }}
 
 <section class="panel glass">
   <div class="panel-head">

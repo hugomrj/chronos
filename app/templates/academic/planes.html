@@ -45,7 +45,7 @@
           <option value="{{ e.id }}" {{ 'selected' if (v_especialidad|string) == (e.id|string) }}>{{ e.nombre }}</option>
           {% endfor %}
         </select>
-        <div class="hint">Opcional. Si tiene especialidad, la división la hereda.</div>
+        <div class="hint">Opcional. Si tiene especialidad, la sección la hereda.</div>
       </div>
       <div class="field fw-full">
         <label for="grado_pick">Curso de este plan</label>
@@ -193,7 +193,7 @@
       <tr>
         <td><b>{{ p.nombre }}</b></td>
         <td class="c-state">{{ p.nivel.nombre }}</td>
-        <td class="c-state">{{ p.especialidad.nombre if p.especialidad else 'Común' }}</td>
+        <td class="c-state">{{ p.especialidad.nombre if p.especialidad else '—' }}</td>
         <td>
           {% for g in p.grados|sort(attribute='nombre') %}
           <span class="status">{{ g.nombre }}</span>

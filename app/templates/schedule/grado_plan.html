@@ -81,7 +81,7 @@
 <section class="panel glass">
   <div class="panel-head">
     <h2>Materias del grado</h2>
-    <span class="hint">El plan base se copia al crear cada división</span>
+    <span class="hint">El plan base se copia al crear cada sección</span>
   </div>
 
   {% if items %}
@@ -130,7 +130,7 @@
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('Este grado todavía no tiene plan', 'Agregá las materias y sus horas semanales. Después se copiarán automáticamente a cada división.') }}
+  {{ empty_state('Este grado todavía no tiene plan', 'Agregá las materias y sus horas semanales. Después se copiarán automáticamente a cada sección.') }}
   {% endif %}
 </section>
 {% endblock %}

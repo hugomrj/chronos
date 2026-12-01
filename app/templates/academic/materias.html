@@ -63,7 +63,7 @@
         </select>
       </div>
       <div class="field fw-full">
-        <label for="esp_pick">Especialidades <span class="opt">(vacío = común)</span></label>
+        <label for="esp_pick">Especialidades <span class="opt">(opcional)</span></label>
         <select class="input vanilla-select" id="esp_pick" name="especialidad_pick">
           <option value="">Seleccioná una especialidad…</option>
           {% for e in especialidades %}
@@ -87,7 +87,7 @@
       {% endif %}
       <div class="field fw-full">
         <div class="hint">
-          Materia <b>sin especialidad</b> = común a todos los planes.
+          Materia <b>sin especialidad</b>: disponible para todos los planes.
           Las horas semanales se definen en el plan de cada curso.
         </div>
       </div>
@@ -231,7 +231,7 @@
               {% endfor %}
             </div>
           {% else %}
-            <span class="status off">Común</span>
+            <span class="status off">Sin especialidad</span>
           {% endif %}
         </td>
         {% if not colegio_actual or colegio_actual.usa_aulas %}

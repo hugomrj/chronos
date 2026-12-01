@@ -13,7 +13,7 @@
     <p>
       Turno {{ plantilla.turno.nombre }} · hora cátedra {{ minutos_hora_catedra }} min
       · {{ clases }} bloque(s) de clase · {{ recesos }} receso(s)
-      · {{ plantilla.secciones|length }} división(es)
+      · {{ plantilla.secciones|length }} sección(es)
     </p>
   </div>
   <a href="{{ url_for('plantilla_detalle', plantilla_id=plantilla.id, nuevo=1) }}" class="btn btn-primary">

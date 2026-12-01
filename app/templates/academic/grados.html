@@ -21,9 +21,9 @@
   <input class="sec-nombre" name="sec_nombre" type="text" maxlength="30"
          placeholder="A / vacío = única" value="{{ n or '' }}"
          size="{{ [n|length + 1, 2]|max }}"
-         aria-label="División">
+         aria-label="Sección">
   <button type="button" class="sec-chip-del {{ 'sec-del-existing' if sec_id else '' }}"
-          data-tip="Quitar" aria-label="Quitar división"
+          data-tip="Quitar" aria-label="Quitar sección"
           {% if sec_id %}data-id="{{ sec_id }}" data-nombre="{{ n or 'única' }}"
           data-horario="{{ '1' if rel.horario else '0' }}"
           data-materias="{{ rel.materias or 0 }}"
@@ -74,10 +74,10 @@
     {% if anio %}
     <div class="form-sep"></div>
     <div class="sec-block">
-      <label class="block-label">Divisiones del año {{ anio.nombre }}</label>
+      <label class="block-label">Secciones del año {{ anio.nombre }}</label>
       <div class="hint" style="margin-bottom:.5rem">
-        Podés no definir ninguna, una división única o varias (A, B, C…).
-        La planificación se asigna después en Divisiones.
+        Podés no definir ninguna, una sección única o varias (A, B, C…).
+        La planificación se asigna después en Secciones.
       </div>
       <div class="sec-chips-wrap">
         <div id="divRows" class="sec-rows-inline">
@@ -93,7 +93,7 @@
             {% endfor %}
           {% endif %}
         </div>
-        <button type="button" id="addDiv" class="sec-add-chip">+ Agregar división</button>
+        <button type="button" id="addDiv" class="sec-add-chip">+ Agregar sección</button>
         <button type="button" id="toggleDiv" class="sec-del-chip">− Eliminar</button>
       </div>
       <template id="divTpl">{{ fila_division() }}</template>
@@ -101,7 +101,7 @@
     {% endif %}
 
     <div class="form-actions">
-      <button class="btn btn-primary" type="submit">{{ 'Guardar curso y divisiones' if edit else 'Crear curso y divisiones' }}</button>
+      <button class="btn btn-primary" type="submit">{{ 'Guardar curso y secciones' if edit else 'Crear curso y secciones' }}</button>
       <a class="btn btn-ghost" href="{{ url_for('grados') }}">Cancelar</a>
     </div>
   </form>
@@ -129,7 +129,7 @@
         <th style="width: 24%;">Grado / Curso</th>
         <th style="width: 22%;">Nivel</th>
         <th class="c-state">Especialidad</th>
-        <th>Divisiones</th>
+        <th>Secciones</th>
         <th style="width: 150px; text-align: right;">Acciones</th>
       </tr>
     </thead>
@@ -166,14 +166,14 @@
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('Todavía no hay grados', 'Creá los grados de cada nivel para poder armar sus divisiones y su plan de estudios.') }}
+  {{ empty_state('Todavía no hay grados', 'Creá los grados de cada nivel para poder armar sus secciones y su plan de estudios.') }}
   {% endif %}
 </section>
 {% endif %}
 
 <div class="ov" id="ovDiv">
   <div class="modal glass-deep">
-    <h3 id="divTitle">Eliminar división</h3>
+    <h3 id="divTitle">Eliminar sección</h3>
     <p class="sub-t" id="divText"></p>
     <div class="modal-foot">
       <button class="btn btn-ghost" type="button" id="divCancel">Cancelar</button>
@@ -235,13 +235,13 @@
       const nombre = del.dataset.nombre || 'única';
       if (del.dataset.horario === '1') {
         abrir('No se puede eliminar',
-              'La división ' + nombre + ' tiene horario generado.',
+              'La sección ' + nombre + ' tiene horario generado.',
               'Entendido', null, false);
         return;
       }
       const conDatos = del.dataset.plan === '1' || parseInt(del.dataset.materias || '0', 10) > 0;
-      abrir('Eliminar división ' + nombre,
-            conDatos ? 'También se eliminarán sus materias.' : '¿Eliminar esta división?',
+      abrir('Eliminar sección ' + nombre,
+            conDatos ? 'También se eliminarán sus materias.' : '¿Eliminar esta sección?',
             'Eliminar', () => marcar(row, del), true);
     });
   }
