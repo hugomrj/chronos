@@ -78,6 +78,7 @@
 </section>
 {% endif %}
 
+{% if not (request.args.get('nuevo') or edit or form) %}
 <section class="panel glass">
   <div class="panel-head">
     <h2>Materias del grado</h2>
@@ -133,4 +134,5 @@
   {{ empty_state('Este grado todavía no tiene plan', 'Agregá las materias y sus horas semanales. Después se copiarán automáticamente a cada sección.') }}
   {% endif %}
 </section>
+{% endif %}
 {% endblock %}
