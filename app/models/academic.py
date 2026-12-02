@@ -103,9 +103,6 @@ class Grado(BaseModel):
     planes = db.relationship(
         'PlanEstudio', secondary='plan_grado', back_populates='grados'
     )
-    plan_materias = db.relationship(
-        'PlanMateria', back_populates='grado', cascade='all, delete-orphan'
-    )
 
     def __repr__(self):
         return f'<Grado {self.nombre}>'

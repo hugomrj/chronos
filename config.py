@@ -33,6 +33,11 @@ class Config:
     DB_PORT = os.getenv('DB_PORT', '5432')
     DB_NAME = os.getenv('DB_NAME', 'chronos_db')
 
+    # Rutas opcionales a binarios de PostgreSQL. Si están vacías se buscan en
+    # PATH y en /usr/lib/postgresql/*/bin.
+    PG_DUMP_PATH = os.getenv('PG_DUMP_PATH', '')
+    PSQL_PATH = os.getenv('PSQL_PATH', '')
+
     SQLALCHEMY_DATABASE_URI = (
         f'postgresql+psycopg2://{quote_plus(DB_USER)}:{quote_plus(DB_PASS)}'
         f'@{DB_HOST}:{DB_PORT}/{DB_NAME}'

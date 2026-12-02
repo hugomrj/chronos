@@ -154,18 +154,18 @@ def register_schedule_routes(app):
             errors=errors or [],
         )
 
-    def _grado_plan_ctx(grado, plan, edit=None, form=None, errors=None):
+    def _plan_materias_ctx(plan, edit=None, form=None, errors=None):
         items = PlanMateria.query.filter_by(
-            plan_id=plan.id, grado_id=grado.id
+            plan_id=plan.id
         ).join(Materia).order_by(Materia.nombre).all()
         return dict(
-            crumb=f'Plan · {plan.nombre} · {grado.nombre}',
-            grado=grado,
+            crumb=f'Plan · {plan.nombre}',
             plan=plan,
+            grados=sorted(plan.grados, key=lambda g: g.nombre),
             items=items,
             materias=[
                 m for m in Materia.query.filter_by(
-                    colegio_id=grado.nivel.colegio_id, nivel_id=grado.nivel_id
+                    colegio_id=plan.colegio_id, nivel_id=plan.nivel_id
                 ).order_by(Materia.nombre).all()
                 if (plan.especialidad and (
                         not m.especialidades or plan.especialidad in m.especialidades))
@@ -176,10 +176,9 @@ def register_schedule_routes(app):
             errors=errors or [],
         )
 
-    def _propagar_a_secciones(plan, grado, materia, horas, max_dia, doble):
+    def _propagar_a_secciones(plan, materia, horas, max_dia, doble):
         """El plan es la fuente de verdad: actualiza las copias de las secciones."""
-        secciones = Seccion.query.filter_by(
-            plan_id=plan.id, grado_id=grado.id).all()
+        secciones = Seccion.query.filter_by(plan_id=plan.id).all()
         for seccion in secciones:
             sm = SeccionMateria.query.filter_by(
                 seccion_id=seccion.id, materia_id=materia.id).first()
@@ -200,7 +199,7 @@ def register_schedule_routes(app):
         total = sum(sm.horas_semanales for sm in items)
         disponible = _clase_count(seccion.plantilla)
         gm_map = {gm.materia_id: gm for gm in PlanMateria.query.filter_by(
-            plan_id=seccion.plan_id, grado_id=seccion.grado_id).all()}
+            plan_id=seccion.plan_id).all()}
         return dict(
             crumb=f'Plan · {seccion.grado.nombre} {seccion.nombre}',
             seccion=seccion,
@@ -472,6 +471,7 @@ def register_schedule_routes(app):
     @app.route('/grados/<int:grado_id>/plan')
     @login_required
     def grado_plan(grado_id):
+        """Compatibilidad: redirige a las materias del plan del grado."""
         colegio = _colegio()
         if not colegio:
             return redirect(url_for('dashboard'))
@@ -486,25 +486,34 @@ def register_schedule_routes(app):
             flash('El curso no tiene un plan asignado.', 'warning')
             return redirect(url_for('planes'))
 
-        edit = None
-        materia_id = request.args.get('editar', type=int)
-        if materia_id:
-            edit = db.session.get(PlanMateria, (plan.id, grado.id, materia_id))
+        return redirect(url_for('plan_materias', plan_id=plan.id))
 
-        return render_template('schedule/grado_plan.html',
-                               **_grado_plan_ctx(grado, plan, edit=edit))
-
-    @app.route('/grados/<int:grado_id>/plan/guardar', methods=['POST'])
+    @app.route('/planes/<int:plan_id>/materias')
     @login_required
-    def grado_plan_guardar(grado_id):
+    def plan_materias(plan_id):
         colegio = _colegio()
         if not colegio:
             return redirect(url_for('dashboard'))
-        grado = _grado(grado_id, colegio)
+        plan = db.session.get(PlanEstudio, plan_id)
+        if not plan or plan.colegio_id != colegio.id:
+            abort(404)
 
-        plan_id = parse_int(request.form.get('plan_id'))
-        plan = db.session.get(PlanEstudio, plan_id) if plan_id else None
-        if not plan or plan.colegio_id != colegio.id or grado not in plan.grados:
+        edit = None
+        materia_id = request.args.get('editar', type=int)
+        if materia_id:
+            edit = db.session.get(PlanMateria, (plan.id, materia_id))
+
+        return render_template('schedule/plan_materias.html',
+                               **_plan_materias_ctx(plan, edit=edit))
+
+    @app.route('/planes/<int:plan_id>/materias/guardar', methods=['POST'])
+    @login_required
+    def plan_materia_guardar(plan_id):
+        colegio = _colegio()
+        if not colegio:
+            return redirect(url_for('dashboard'))
+        plan = db.session.get(PlanEstudio, plan_id)
+        if not plan or plan.colegio_id != colegio.id:
             abort(404)
 
         materia_id = parse_int(request.form.get('materia_id'))
@@ -517,14 +526,14 @@ def register_schedule_routes(app):
         if materia and materia.colegio_id != colegio.id:
             materia = None
 
-        edit = db.session.get(PlanMateria, (plan.id, grado.id, original_id)) if original_id else None
+        edit = db.session.get(PlanMateria, (plan.id, original_id)) if original_id else None
         if edit is not None:
             materia = edit.materia
 
         errors = []
         if not materia:
             errors.append('Seleccioná una materia válida.')
-        elif materia.nivel_id != grado.nivel_id:
+        elif materia.nivel_id != plan.nivel_id:
             errors.append('La materia pertenece a otro nivel.')
         elif materia.especialidades and (
                 not plan.especialidad or plan.especialidad not in materia.especialidades):
@@ -540,7 +549,7 @@ def register_schedule_routes(app):
             limite = area.horas_max_semana
             if limite:
                 total = 0
-                for gm in PlanMateria.query.filter_by(plan_id=plan.id, grado_id=grado.id).all():
+                for gm in PlanMateria.query.filter_by(plan_id=plan.id).all():
                     if edit is not None and gm.materia_id == edit.materia_id:
                         continue
                     if gm.materia.area_id == area.id:
@@ -552,17 +561,17 @@ def register_schedule_routes(app):
                     )
 
         if materia and not original_id:
-            if db.session.get(PlanMateria, (plan.id, grado.id, materia.id)):
-                errors.append('Esa materia ya está en el plan del grado.')
+            if db.session.get(PlanMateria, (plan.id, materia.id)):
+                errors.append('Esa materia ya está en el plan.')
 
         if errors:
-            return render_template('schedule/grado_plan.html',
-                                   **_grado_plan_ctx(grado, plan, edit=edit,
-                                                     form=request.form,
-                                                     errors=errors))
+            return render_template('schedule/plan_materias.html',
+                                   **_plan_materias_ctx(plan, edit=edit,
+                                                        form=request.form,
+                                                        errors=errors))
 
         if edit is None:
-            edit = PlanMateria(plan_id=plan.id, grado_id=grado.id, materia_id=materia.id)
+            edit = PlanMateria(plan_id=plan.id, materia_id=materia.id)
             db.session.add(edit)
 
         edit.horas_semanales = horas
@@ -570,29 +579,30 @@ def register_schedule_routes(app):
         edit.requiere_bloque_doble = doble
         db.session.flush()
 
-        # El plan rige: se actualizan las secciones que lo usan.
-        _propagar_a_secciones(plan, grado, materia, horas, max_dia, doble)
+        # El plan rige: se actualizan todas las secciones que lo usan.
+        _propagar_a_secciones(plan, materia, horas, max_dia, doble)
 
         try:
             db.session.commit()
-            flash('Plan del grado actualizado y aplicado a sus secciones.', 'success')
+            flash('Materias del plan actualizadas y aplicadas a sus secciones.',
+                  'success')
         except IntegrityError:
             db.session.rollback()
-            flash('No se pudo guardar el plan. Revisá la materia y las horas.', 'error')
-        return redirect(url_for('grado_plan', grado_id=grado.id, plan_id=plan.id))
+            flash('No se pudo guardar la materia del plan. Revisá los datos.',
+                  'error')
+        return redirect(url_for('plan_materias', plan_id=plan.id))
 
-    @app.route('/grados/<int:grado_id>/plan/<int:materia_id>/eliminar', methods=['POST'])
+    @app.route('/planes/<int:plan_id>/materias/<int:materia_id>/eliminar',
+               methods=['POST'])
     @login_required
-    def grado_plan_eliminar(grado_id, materia_id):
+    def plan_materia_eliminar(plan_id, materia_id):
         colegio = _colegio()
         if not colegio:
             return redirect(url_for('dashboard'))
-        grado = _grado(grado_id, colegio)
-        plan_id = request.args.get('plan_id', type=int) or request.form.get('plan_id', type=int)
-        plan = db.session.get(PlanEstudio, plan_id) if plan_id else None
+        plan = db.session.get(PlanEstudio, plan_id)
         if not plan or plan.colegio_id != colegio.id:
             abort(404)
-        item = db.session.get(PlanMateria, (plan.id, grado.id, materia_id))
+        item = db.session.get(PlanMateria, (plan.id, materia_id))
         if not item:
             abort(404)
 
@@ -601,8 +611,7 @@ def register_schedule_routes(app):
         # Quitar también de las secciones que lo usan, salvo que ya tengan
         # clases ubicadas (ahí hay que vaciar el horario primero).
         con_celdas = 0
-        for seccion in Seccion.query.filter_by(
-                plan_id=plan.id, grado_id=grado.id).all():
+        for seccion in Seccion.query.filter_by(plan_id=plan.id).all():
             sm = SeccionMateria.query.filter_by(
                 seccion_id=seccion.id, materia_id=materia_id).first()
             if sm is None:
@@ -617,8 +626,8 @@ def register_schedule_routes(app):
             flash(f'Materia quitada del plan. {con_celdas} sección(es) la '
                   f'conservan porque tienen clases ya ubicadas.', 'warning')
         else:
-            flash('Materia quitada del plan del grado y de sus secciones.', 'success')
-        return redirect(url_for('grado_plan', grado_id=grado.id, plan_id=plan.id))
+            flash('Materia quitada del plan y de sus secciones.', 'success')
+        return redirect(url_for('plan_materias', plan_id=plan.id))
 
     # ------------------------------------------------------------------
     # SECCIONES
@@ -787,8 +796,7 @@ def register_schedule_routes(app):
             db.session.flush()
 
         if plan and (creada or cambio_plan or not item.materias):
-            for gm in PlanMateria.query.filter_by(
-                    plan_id=plan.id, grado_id=grado.id).all():
+            for gm in PlanMateria.query.filter_by(plan_id=plan.id).all():
                 db.session.add(SeccionMateria(
                     seccion_id=item.id,
                     materia_id=gm.materia_id,
@@ -884,7 +892,7 @@ def register_schedule_routes(app):
                     db.session.delete(sm)
                 db.session.flush()
                 for gm in PlanMateria.query.filter_by(
-                        plan_id=plan.id, grado_id=seccion.grado_id).all():
+                        plan_id=plan.id).all():
                     db.session.add(SeccionMateria(
                         seccion_id=seccion.id, materia_id=gm.materia_id,
                         horas_semanales=gm.horas_semanales,
@@ -1091,7 +1099,7 @@ def register_schedule_routes(app):
 
         creados = actualizados = 0
         for gm in PlanMateria.query.filter_by(
-                plan_id=seccion.plan_id, grado_id=seccion.grado_id).all():
+                plan_id=seccion.plan_id).all():
             sm = SeccionMateria.query.filter_by(
                 seccion_id=seccion.id, materia_id=gm.materia_id
             ).first()

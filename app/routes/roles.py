@@ -1,3 +1,4 @@
+import glob
 import os
 import shutil
 import subprocess
@@ -18,6 +19,47 @@ from app.models import Rol, RolMenu, Usuario
 from app.utils.colegio import colegio_actual
 from app.utils.decorators import master_required
 from app.utils.menu import ITEMS_POR_DEFECTO, MENU_KEYS, items_por_grupo
+
+
+def _binario_postgres(nombre):
+    """Busca pg_dump/psql en PATH, configuración y rutas típicas."""
+    configurado = current_app.config.get(f'{nombre.upper()}_PATH') or ''
+    candidatos = [configurado, shutil.which(nombre)]
+    candidatos.extend(sorted(
+        glob.glob(f'/usr/lib/postgresql/*/bin/{nombre}'), reverse=True))
+    candidatos.extend(sorted(
+        glob.glob(f'/usr/local/opt/postgresql*/bin/{nombre}'), reverse=True))
+    candidatos.extend([
+        f'/usr/bin/{nombre}',
+        f'/usr/local/bin/{nombre}',
+        f'/opt/homebrew/bin/{nombre}',
+    ])
+    for ruta in candidatos:
+        if ruta and os.path.isfile(ruta) and os.access(ruta, os.X_OK):
+            return ruta
+    return None
+
+
+def _limpiar_dump(datos):
+    """Quita sentencias que rompen la restauración entre versiones.
+
+    * ``btree_gist`` se asegura aparte en la base destino.
+    * ``transaction_timeout`` existe desde PostgreSQL 17; si el dump viene
+      de un servidor más nuevo y se restaura en uno más viejo, falla.
+    * ``\\restrict``/``\\unrestrict`` son meta-comandos de psql nuevos.
+    """
+    texto = datos.decode('utf-8', 'replace')
+    lineas = []
+    for linea in texto.splitlines():
+        limpia = linea.strip()
+        if 'EXTENSION' in linea and 'btree_gist' in linea:
+            continue
+        if limpia.startswith('SET transaction_timeout'):
+            continue
+        if limpia.startswith('\\restrict') or limpia.startswith('\\unrestrict'):
+            continue
+        lineas.append(linea)
+    return ('\n'.join(lineas) + '\n').encode('utf-8')
 
 
 def register_roles_routes(app):
@@ -56,9 +98,10 @@ def register_roles_routes(app):
     @master_required
     def ajustes_base_datos():
         """Descarga un dump SQL completo de la base (solo master)."""
-        pg_dump = shutil.which('pg_dump')
+        pg_dump = _binario_postgres('pg_dump')
         if not pg_dump:
-            flash('No se encontró pg_dump en el servidor.', 'error')
+            flash('No se encontró pg_dump. Instalá postgresql-client en el '
+                  'servidor o configurá PG_DUMP_PATH en el .env.', 'error')
             return redirect(url_for('ajustes'))
 
         cfg = current_app.config
@@ -101,13 +144,9 @@ def register_roles_routes(app):
                   f"{datetime.now().strftime('%Y%m%d_%H%M')}.sql")
         # pg_dump 16 no permite excluir una extensión; quitamos sus sentencias
         # para que la restauración use la que ya crea la ruta de restauración.
-        dump = resultado.stdout.decode('utf-8', 'replace')
-        dump = '\n'.join(
-            linea for linea in dump.splitlines()
-            if not ('EXTENSION' in linea and 'btree_gist' in linea)
-        ) + '\n'
+        dump = _limpiar_dump(resultado.stdout)
         respuesta = send_file(
-            BytesIO(dump.encode('utf-8')),
+            BytesIO(dump),
             mimetype='application/sql',
             as_attachment=True,
             download_name=nombre,
@@ -139,14 +178,22 @@ def register_roles_routes(app):
             flash('El archivo supera el límite de 100 MB.', 'error')
             return redirect(url_for('ajustes'))
 
-        contenido = archivo.read()
-        if not contenido:
+        contenido = _limpiar_dump(archivo.read())
+        if not contenido.strip():
             flash('El archivo está vacío.', 'error')
             return redirect(url_for('ajustes'))
 
-        psql = shutil.which('psql')
+        psql = _binario_postgres('psql')
         if not psql:
-            flash('No se encontró psql en el servidor.', 'error')
+            flash('No se encontró psql. Instalá postgresql-client en el '
+                  'servidor o configurá PSQL_PATH en el .env.', 'error')
+            return redirect(url_for('ajustes'))
+
+        pg_dump = _binario_postgres('pg_dump') if limpiar else None
+        if limpiar and not pg_dump:
+            flash('No se encontró pg_dump para respaldar la base actual. '
+                  'Instalá postgresql-client o configurá PG_DUMP_PATH.',
+                  'error')
             return redirect(url_for('ajustes'))
 
         dbname = cfg['DB_NAME']
@@ -162,6 +209,42 @@ def register_roles_routes(app):
                 dbname=nombre_db, user=dbuser, password=dbpass,
                 host=host, port=port,
             )
+
+        comando = [
+            psql, '--no-password', '--single-transaction',
+            '--set=ON_ERROR_STOP=1',
+            f'--host={host}', f'--port={port}',
+            f'--username={dbuser}', f'--dbname={dbname}',
+        ]
+
+        # Antes de borrar la base, guardar un dump de la actual para poder
+        # recuperarla si la restauración falla.
+        respaldo_previo = None
+        if limpiar:
+            comando_respaldo = [
+                pg_dump, '--format=plain', '--no-owner', '--no-privileges',
+                '--no-password', '--encoding=UTF8',
+                f'--host={host}', f'--port={port}',
+                f'--username={dbuser}', f'--dbname={dbname}',
+            ]
+            try:
+                previo = subprocess.run(
+                    comando_respaldo, env=entorno,
+                    capture_output=True, timeout=120,
+                )
+            except subprocess.TimeoutExpired:
+                flash('No se pudo respaldar la base actual a tiempo; '
+                      'no se borró nada.', 'error')
+                return redirect(url_for('ajustes'))
+            if previo.returncode != 0:
+                current_app.logger.error(
+                    'No se pudo respaldar la base antes de restaurar: %s',
+                    previo.stderr.decode('utf-8', 'replace')[:1000],
+                )
+                flash('No se pudo respaldar la base actual; no se borró nada.',
+                      'error')
+                return redirect(url_for('ajustes'))
+            respaldo_previo = previo.stdout
 
         try:
             # Cerrar las conexiones del pool antes de tocar la base.
@@ -224,7 +307,21 @@ def register_roles_routes(app):
                 'psql falló al restaurar: %s',
                 resultado.stderr.decode('utf-8', 'replace')[:2000],
             )
-            if limpiar:
+            if limpiar and respaldo_previo:
+                try:
+                    recuperar = subprocess.run(
+                        comando, input=_limpiar_dump(respaldo_previo),
+                        env=entorno, capture_output=True, timeout=300,
+                    )
+                except subprocess.TimeoutExpired:
+                    recuperar = None
+                if recuperar is not None and recuperar.returncode == 0:
+                    flash('La restauración falló; se recuperó la base anterior.',
+                          'error')
+                else:
+                    flash('La restauración falló y no se pudo recuperar la base '
+                          'anterior. Revisá el log del servidor.', 'error')
+            elif limpiar:
                 flash('La restauración falló. La base fue recreada pero quedó '
                       'sin datos; revisá el archivo y el log del servidor.', 'error')
             else:

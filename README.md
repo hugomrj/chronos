@@ -12,7 +12,7 @@ de optimización que evita choques de profesores, aulas y secciones.
 
 - **Backend:** Python 3.12 + Flask (sin blueprints, rutas registradas por módulo)
 - **Servidor de aplicación:** Gunicorn (`wsgi.py`)
-- **Base de datos:** PostgreSQL 16 con `btree_gist` y restricciones `EXCLUDE`
+- **Base de datos:** PostgreSQL 16+ con `btree_gist` y restricciones `EXCLUDE`
   para impedir choques a nivel de motor de base de datos
 - **ORM:** SQLAlchemy / Flask-SQLAlchemy
 - **Autenticación:** Flask-Login + Flask-Bcrypt
@@ -25,15 +25,15 @@ de optimización que evita choques de profesores, aulas y secciones.
 ## ✅ Funcionalidades
 
 - Autenticación, sesión y dashboard.
-- ABM de colegios, años lectivos, niveles, grados, turnos, aulas y materias.
-- Planes de estudio por ciclo, áreas de conocimiento y tipo de plan
-  (común / específico / optativo).
+- ABM de años lectivos, niveles, grados, turnos, aulas y materias.
+- Planes de estudio por nivel, áreas de conocimiento y **materias definidas por plan**.
 - Duración de la hora cátedra configurable por institución (`minutos_hora_catedra`).
 - Límite semanal de horas por área y horas semanales por profesor con historial por año.
 - Profesores con materias y especialidades habilitadas, carga horaria y disponibilidad semanal.
-- Especialidades BATIN/BATAN, plan de estudios por curso y selección de plan por sección.
+- Especialidades BATIN/BATAN, materias del plan y selección de plan por sección.
 - Estructura de horarios con bloques de clase y receso.
-- Secciones por año/curso/turno con plan de estudios y especialidad por sección.
+- Unidades académicas / secciones por año/curso/turno, con plan y especialidad.
+- Las secciones copian automáticamente las materias y horas del plan.
 - Reglas obligatorias/deseables con alcance y parámetros JSON.
 - Motor MILP con restricciones duras y reglas ponderadas.
 - Versiones de horario: borrador, publicación, archivo, duplicado y regeneración
@@ -41,18 +41,17 @@ de optimización que evita choques de profesores, aulas y secciones.
 - Grilla semanal por sección y vista por profesor, edición manual e impresión.
 - Horario general por día (todas las secciones en columnas) y horario individual
   docente imprimible, con totales y separado por ciclo y turno.
-- Reporte de distribución de materias por plan, grado y sección, con áreas,
-  tipo de plan y docentes asignados.
-- Demo con doble escolaridad: E.E.B. 47 bloques semanales (9 diarios y
-  un décimo bloque martes y jueves) y Nivel Medio 60 bloques (12 diarios).
+- Reporte de distribución de materias por plan, grado y sección, con áreas y
+  docentes asignados.
+- **Backup SQL** y **restauración** desde Ajustes de instancia (solo master).
 - Etiquetas configurables para filas no clase (Actividades Formativas, Almuerzo, Receso)
   desde `config.py`, sin cambios en la base.
 - **Una instancia por colegio** con `COLEGIO_ID`.
 - La **especialidad** forma parte de la clave de cursos y planes: se pueden tener
   «1° BATIN» y «1° BATAN» como cursos distintos, o un «1°» genérico por especialidad
   en la sección.
-- **Roles**: `admin` administra su colegio (menú, usuarios, configuración y roles);
-  el resto de los roles ven solo las pantallas que el admin les habilite.
+- **Roles**: `master` define roles, menú y ajustes de instancia; `admin`
+  administra el colegio. El resto de los roles ven solo las pantallas habilitadas.
 - Menú por rol (`rol_menu`), aplicado en la vista y también en las rutas.
 - Usuarios, perfil, preferencias y configuración.
 - Listados de profesores, materias y usuarios con **búsqueda** y **paginación**
@@ -119,11 +118,12 @@ python scripts/create_db.py
 python scripts/init_schema.py
 ```
 
-5. Cargar datos iniciales y demo (idempotente):
+5. Cargar datos iniciales y datos mínimos:
 
 ```bash
-python scripts/seed_data.py        # roles master/admin y usuarios
-python scripts/cargar_demo.py --force  # opcional: datos de ejemplo
+python scripts/seed_data.py              # roles master/admin, colegio y usuarios
+python scripts/cargar_media_minimo.py    # datos mínimos de Educación Media
+# python scripts/cargar_demo.py --force  # demo completa (borra datos académicos)
 ```
 
 6. Ejecutar en desarrollo:
@@ -137,6 +137,30 @@ o en producción:
 ```bash
 gunicorn -w 2 -b 127.0.0.1:8000 wsgi:app
 ```
+
+### Migrar una base existente al modelo de materias por plan
+
+La versión actual define las materias en el plan, no por curso. Si la base ya
+tiene datos con el esquema anterior:
+
+```bash
+# 1. Reporte, sin cambios
+python scripts/migrar_plan_materias.py
+
+# 2. Migración con backup previo en backups/
+python scripts/migrar_plan_materias.py --apply
+```
+
+El script:
+
+- valida que no haya horas/máx/doble distintas para la misma materia entre
+  cursos del plan;
+- crea el nuevo `plan_materia` por plan;
+- conserva la tabla anterior como `plan_materia_por_curso`;
+- sincroniza `seccion_materia` de las secciones que ya tienen plan.
+
+Después de migrar, el código/UI debe ser el que ya no usa
+`plan_materia.grado_id`.
 
 **Credenciales demo:**
 
@@ -166,15 +190,27 @@ código y la misma base de datos. La instancia sirve **un solo colegio**:
 Cambiar la opción **no reestructura** los horarios existentes: hay que generarlos
 de nuevo.
 
+También desde `/ajustes` (solo master):
+
+- **Descargar SQL**: genera un dump completo con `pg_dump`.
+- **Restaurar base**: sube un `.sql` y lo aplica.
+  - sin “instalación limpia”: restaura sobre la base actual en una transacción;
+  - con “instalación limpia”: respalda, borra, recrea y restaura;
+  - si falla, intenta recuperar el respaldo previo.
+
+El servidor necesita `pg_dump` y `psql`. Se pueden fijar con `PG_DUMP_PATH` y
+`PSQL_PATH` en el `.env`. El dump contiene hashes de contraseñas: es sensible.
+
 ### Roles
 
 | Rol | Alcance |
 |---|---|
-| `admin` | Administra todo el colegio: menú completo + usuarios, configuración y roles |
-| Otros roles | Solo las pantallas que el admin les habilite |
+| `master` | Define roles, menú, ajustes de instancia, backup/restore y usuarios |
+| `admin` | Administra el colegio: usuarios y configuración; no define roles |
+| Otros roles | Solo las pantallas que el master les habilite |
 
-El admin define el menú de cada rol en **Roles y menú** (`/roles`).
-`Usuarios` y `Configuración` quedan siempre habilitados para el admin.
+El master define el menú de cada rol en **Roles y menú** (`/roles`).
+`Usuarios` y `Configuración` quedan disponibles para el admin.
 Los demás usuarios solo ven las pantallas marcadas para su rol, y si escriben
 una URL no permitida se los redirige al dashboard.
 
@@ -205,6 +241,8 @@ gunicorn -w 2 -b 127.0.0.1:8001 wsgi:app
 
 - `AGENT.md`: guía técnica para agentes/desarrolladores.
 - `CONTEXT.md`: contexto funcional, decisiones y estado del proyecto.
+- `docs/Guia_Chronos.html`: guía de usuario generada con `scripts/generar_manual.py`.
+  Se sirve en `/guia`.
 - `docs/conceptos.html`: guía de conceptos del modelo (nivel, curso, plan, sección…).
   Se sirve en `/conceptos`.
 - `docs/doc.html`: presentación de una sola página para el cliente.
@@ -213,10 +251,18 @@ gunicorn -w 2 -b 127.0.0.1:8001 wsgi:app
 
 ## 🧪 Tests
 
-Los smoke tests requieren PostgreSQL y el `.env` configurado:
+Los smoke tests requieren PostgreSQL, el `.env` configurado y datos cargados.
+No cubren el motor de horarios ni la migración de `plan_materia`.
 
 ```bash
 python -m unittest discover -s tests
+```
+
+Antes de tocar el esquema o los datos, probar en una base aparte:
+
+```bash
+python scripts/migrar_plan_materias.py          # solo reporte
+python scripts/migrar_plan_materias.py --apply  # migración con backup
 ```
 
 ---
@@ -231,7 +277,7 @@ python -m unittest discover -s tests
 - Restricciones de integridad en PostgreSQL para choques de horario.
 - El menú de cada rol se define en **Roles y menú** y se valida también en las
   rutas, no solo en la vista.
-- Solo el rol `admin` accede a usuarios, configuración y roles.
+- Solo el rol `master` accede a ajustes de instancia, roles, backup y restore.
 
 ---
 
@@ -239,7 +285,9 @@ python -m unittest discover -s tests
 
 - La generación es por turno; no descuenta la carga docente del otro turno.
 - `EVITAR_HUECOS_PROFESOR` se aplica como aproximación lineal.
-- No hay migraciones automáticas: los cambios de esquema se aplican con SQL.
+- No hay migraciones automáticas tipo Alembic: los cambios de esquema se aplican
+  con scripts SQL/Python (`scripts/migrar_plan_materias.py`).
+- La disposición docente no está cargada por defecto en la base mínima.
 - No hay notificaciones por correo ni recuperación de contraseña por email.
 
 ---
@@ -247,10 +295,13 @@ python -m unittest discover -s tests
 ## 📋 Scripts útiles
 
 ```bash
-python scripts/cargar_demo.py --force # DEMO doble escolaridad: E.E.B. 47 h, Nivel Medio 60 bloques (conserva usuarios)
-python scripts/seed_estructura.py     # estructura básica (sin borrar)
-python scripts/nuevo_colegio.py 2 sanjose   # entorno de una instancia nueva
-python scripts/generar_manual.py            # guía de usuario en docs/
-python scripts/backup_db.py           # backup .sql
-python scripts/restore_db.py          # restaurar backup
+python scripts/cargar_media_minimo.py      # datos mínimos de Educación Media
+python scripts/migrar_plan_materias.py     # reporte de migración de materias
+python scripts/migrar_plan_materias.py --apply  # migrar con backup
+python scripts/seed_estructura.py          # estructura básica (sin borrar)
+python scripts/nuevo_colegio.py 2 sanjose  # entorno de una instancia nueva
+python scripts/generar_manual.py           # guía HTML (revisar diff antes de pisar)
+python scripts/backup_db.py                # backup .sql
+python scripts/restore_db.py               # restaurar backup
+python scripts/cargar_demo.py --force      # demo completa (borra datos académicos)
 ```

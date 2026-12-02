@@ -181,7 +181,7 @@ def register_report_routes(app):
                 totales_seccion[sm.seccion_id] = totales_seccion.get(sm.seccion_id, 0) + sm.horas_semanales
 
             items = PlanMateria.query.filter_by(
-                plan_id=plan.id, grado_id=grado.id
+                plan_id=plan.id
             ).join(Materia).order_by(Materia.nombre).all()
 
             filas = []

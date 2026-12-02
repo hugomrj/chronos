@@ -93,13 +93,13 @@ def register_plan_routes(app):
             totales = {}
             for pm in PlanMateria.query.filter(
                     PlanMateria.materia_id.in_([m.id for m in item.materias])).all():
-                totales[(pm.plan_id, pm.grado_id)] = (
-                    totales.get((pm.plan_id, pm.grado_id), 0) + pm.horas_semanales
+                totales[pm.plan_id] = (
+                    totales.get(pm.plan_id, 0) + pm.horas_semanales
                 )
             if any(total > horas_max for total in totales.values()):
                 errors.append(
                     'El máximo no puede ser menor a las horas ya asignadas '
-                    'en algún plan/curso.'
+                    'en algún plan.'
                 )
         existente = AreaConocimiento.query.filter_by(
             colegio_id=colegio.id, nombre=nombre
@@ -337,20 +337,8 @@ def register_plan_routes(app):
         plan = db.get_or_404(PlanEstudio, item_id)
         if plan.colegio_id != colegio.id:
             abort(404)
-        grados = sorted(plan.grados, key=lambda g: g.nombre)
-        # Con un solo curso no hay nada que elegir: directo a sus materias.
-        if len(grados) == 1:
-            return redirect(url_for('grado_plan', grado_id=grados[0].id,
-                                    plan_id=plan.id))
-        datos = []
-        for grado in grados:
-            datos.append({
-                'grado': grado,
-                'materias': PlanMateria.query.filter_by(
-                    plan_id=plan.id, grado_id=grado.id).count(),
-            })
-        return render_template('academic/plan_detalle.html',
-                               crumb=plan.nombre, plan=plan, grados=datos)
+        # El plan define las materias: no hay pantalla intermedia por curso.
+        return redirect(url_for('plan_materias', plan_id=plan.id))
 
     @app.route('/planes/<int:item_id>/eliminar', methods=['POST'])
     @login_required

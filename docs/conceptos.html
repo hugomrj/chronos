@@ -91,8 +91,9 @@
 <div class="card">
   <b>En una frase</b>
   <p style="margin:.5rem 0 0">
-    El <b>nivel</b> agrupa <b>cursos</b>; cada curso tiene un <b>plan de estudios</b>;
-    cada año lectivo se abren <b>unidades académicas</b> de esos cursos, con sus secciones A/B/C, que se ubican
+    El <b>nivel</b> agrupa <b>cursos</b>; el <b>plan de estudios</b> define las
+    materias y horas que comparten esos cursos; cada año lectivo se abren
+    <b>unidades académicas</b> de esos cursos, con sus secciones A/B/C, que se ubican
     en una <b>estructura de horario</b>; con profesores y disponibilidad, el motor
     genera el <b>horario</b>.
   </p>
@@ -180,8 +181,9 @@ Lengua y Literatura
   └── Guaraní</code></pre>
 <p>Cada materia pertenece a <b>una sola área</b>. Si la misma materia debe estar en otra
 área, se crea otro registro.</p>
-<p>El área puede tener <b>horas máximas por semana</b>, que se aplican por curso:</p>
-<pre><code>Área Lengua y Literatura: máximo 7 h por curso
+<p>El área puede tener <b>horas máximas por semana</b>, que se aplican al conjunto
+de materias del plan:</p>
+<pre><code>Área Lengua y Literatura: máximo 7 h en el plan
   Castellano 5 h + Guaraní 2 h = 7 h  ✔</code></pre>
 
 <h2 id="materia">5. Materia</h2>
@@ -191,23 +193,34 @@ Lengua y Literatura
   <tr><td>Nombre</td><td>Matemática, Lengua y Literatura…</td></tr>
   <tr><td>Área</td><td>Campo del saber al que pertenece</td></tr>
   <tr><td>Nivel</td><td>E.E.B. o Educación Media</td></tr>
-  <tr><td>Horas</td><td>Valor por defecto al agregarla a un plan</td></tr>
   <tr><td>Especialidades</td><td>Vacío = disponible para todas las especialidades</td></tr>
   <tr><td>Aula requerida</td><td>Laboratorio, informática, gimnasio (opcional)</td></tr>
 </table>
 <div class="card nota">
   Una materia existe <b>por nivel</b>. Por eso “Lengua y Literatura” aparece dos veces:
-  una para E.E.B. y otra para Educación Media, con horas distintas.
+  una para E.E.B. y otra para Educación Media. Las horas se definen en el plan,
+  no en la materia.
 </div>
 
 <h2 id="plan">6. Plan de estudios</h2>
-<p>Es la receta: qué materias y cuántas horas lleva cada curso.</p>
-<pre><code>Plan Educación Media
-  Curso 1°
-    Lengua y Literatura   4 h
-    Matemática            5 h
-    Informática           4 h
-                     total 13 h</code></pre>
+<p>Es el currículo: define <b>qué materias y cuántas horas</b> tienen todos los
+cursos que cubre el plan.</p>
+<pre><code>Plan EEB · Tercer Ciclo
+  Cursos: 7°, 8°, 9°
+
+  Materias del plan
+    Lengua y Literatura   7 h
+    Matemática            6 h
+    ...
+                         total 47 h</code></pre>
+<p>Las materias se cargan <b>una sola vez en el plan</b>. 7°, 8° y 9° las heredan;
+no se definen materias distintas por curso.</p>
+<div class="card nota">
+  <b>Plan = currículo</b>
+  <p style="margin:.4rem 0 0">
+    Si dos cursos necesitan materias distintas, deben pertenecer a planes distintos.
+  </p>
+</div>
 <p>Puede tener <b>especialidad</b>. Dos planes pueden llamarse igual si sus
 especialidades difieren:</p>
 <pre><code>Técnico · Educación Media · BATIN
@@ -461,10 +474,10 @@ romper.</p>
 3. Especialidades       → BATIN, BATAN        (si hay técnicos)
 4. Cursos               → 7°, 1°
 5. Áreas                → Lengua, Ciencias, Técnicas…
-6. Materias             → Lengua 4 h, Matemática 5 h…
+6. Materias             → Lengua, Matemática, Guaraní…
 7. Turnos               → Jornada completa
 8. Estructura de horario→ 9 clases + 2 recesos por día
-9. Planes               → Plan Educación Media con 1° y sus materias
+9. Planes               → Plan EEB con 7°, 8°, 9° y sus materias
 10. Profesores          → materias, especialidades, carga, disponibilidad
 11. Unidades académicas → 1° · 2026 · A (plan + turno + estructura)
 12. Horarios            → generar, revisar, publicar</code></pre>

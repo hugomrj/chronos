@@ -286,7 +286,7 @@ def seed():
             if not materia:
                 continue
             get_or_create(
-                PlanMateria, plan_id=plan_db.id, grado_id=grado.id,
+                PlanMateria, plan_id=plan_db.id,
                 materia_id=materia.id,
                 defaults={'horas_semanales': horas, 'max_bloques_por_dia': 2,
                           'requiere_bloque_doble': False},
@@ -323,7 +323,7 @@ def seed():
             db.session.add(seccion)
             db.session.flush()
 
-        for gm in PlanMateria.query.filter_by(plan_id=plan_db.id, grado_id=grado.id).all():
+        for gm in PlanMateria.query.filter_by(plan_id=plan_db.id).all():
             existe = SeccionMateria.query.filter_by(
                 seccion_id=seccion.id, materia_id=gm.materia_id
             ).first()

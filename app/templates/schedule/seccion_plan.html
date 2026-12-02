@@ -220,12 +220,12 @@
     </tbody>
   </table>
   {% else %}
-  {{ empty_state('La sección no tiene materias', 'Sincronizá el plan desde el grado o agregá las materias manualmente.') }}
+  {{ empty_state('La sección no tiene materias', 'Sincronizá las materias del plan o agregalas manualmente.') }}
   {% endif %}
 
   <div class="panel-foot">
     <span>Total: {{ items|length }} materia(s) · {{ total_horas }} horas semanales.</span>
-    <a href="{{ url_for('grado_plan', grado_id=seccion.grado_id, plan_id=seccion.plan_id) }}" class="btn btn-ghost btn-sm">Editar plan del grado</a>
+    <a href="{{ url_for('plan_materias', plan_id=seccion.plan_id) }}" class="btn btn-ghost btn-sm">Editar materias del plan</a>
   </div>
 </section>
 {% endblock %}

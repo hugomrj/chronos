@@ -96,7 +96,9 @@
 
     {% set horarios_activo = request.path.startswith('/secciones')
        or request.path.startswith('/plantillas')
-       or request.path.startswith('/horarios') or request.path.startswith('/reglas') %}
+       or (request.path.startswith('/horarios')
+           and not request.path.startswith('/horarios/docentes'))
+       or request.path.startswith('/reglas') %}
     {% if current_user.puede_ver('secciones') or current_user.puede_ver('plantillas')
        or current_user.puede_ver('reglas') or current_user.puede_ver('horarios') %}
     <div class="group {{ 'open' if horarios_activo }}">
@@ -116,7 +118,7 @@
         <a href="/reglas" class="sub-item {{ 'active' if request.path.startswith('/reglas') }}"><span>Reglas</span></a>
         {% endif %}
         {% if current_user.puede_ver('horarios') %}
-        <a href="/horarios" class="sub-item {{ 'active' if request.path.startswith('/horarios') }}"><span>Horarios</span></a>
+        <a href="/horarios" class="sub-item {{ 'active' if request.path.startswith('/horarios') and not request.path.startswith('/horarios/docentes') }}"><span>Horarios</span></a>
         {% endif %}
       </div></div>
     </div>

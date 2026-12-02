@@ -174,12 +174,11 @@ CREATE UNIQUE INDEX uq_seccion_nombre
 -- Plan de materias por plan y curso
 CREATE TABLE plan_materia (
   plan_id              int NOT NULL REFERENCES plan_estudio(id) ON DELETE CASCADE,
-  grado_id             int NOT NULL REFERENCES grado(id),
   materia_id           int NOT NULL REFERENCES materia(id),
   horas_semanales      int NOT NULL CHECK (horas_semanales > 0),
   max_bloques_por_dia  int NOT NULL DEFAULT 2 CHECK (max_bloques_por_dia > 0),
   requiere_bloque_doble boolean NOT NULL DEFAULT false,
-  PRIMARY KEY (plan_id, grado_id, materia_id)
+  PRIMARY KEY (plan_id, materia_id)
 );
 
 -- Plan efectivo por seccion (se copia de plan_materia y se puede ajustar)

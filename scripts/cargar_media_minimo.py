@@ -207,12 +207,12 @@ def crear_plan(colegio, nivel, grado, materias):
     if not PlanGrado.query.filter_by(plan_id=plan.id, grado_id=grado.id).first():
         db.session.add(PlanGrado(plan_id=plan.id, grado_id=grado.id))
 
-    PlanMateria.query.filter_by(plan_id=plan.id, grado_id=grado.id).delete()
+    PlanMateria.query.filter_by(plan_id=plan.id).delete()
     db.session.flush()
 
     for materia, _area, horas in materias:
         db.session.add(PlanMateria(
-            plan_id=plan.id, grado_id=grado.id, materia_id=materia.id,
+            plan_id=plan.id, materia_id=materia.id,
             horas_semanales=horas, max_bloques_por_dia=2,
             requiere_bloque_doble=True,
         ))
@@ -241,7 +241,7 @@ def crear_secciones(colegio, anio, grado, plan, turno, plantilla):
 
         deseadas = {
             pm.materia_id: pm for pm in PlanMateria.query.filter_by(
-                plan_id=plan.id, grado_id=grado.id).all()
+                plan_id=plan.id).all()
         }
         actuales = {sm.materia_id: sm for sm in seccion.materias}
         for materia_id, pm in deseadas.items():

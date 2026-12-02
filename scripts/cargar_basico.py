@@ -367,19 +367,18 @@ def crear_planes(colegio, niveles, materias):
                 db.session.add(PlanGrado(plan_id=plan.id, grado_id=grado.id))
                 print(f"    · curso {curso}")
 
-            for materia_nombre, horas in datos['materias']:
-                materia = materias.get((materia_nombre, nivel.nombre))
-                if materia is None:
-                    continue
-                if not PlanMateria.query.filter_by(
-                        plan_id=plan.id, grado_id=grado.id,
-                        materia_id=materia.id).first():
-                    db.session.add(PlanMateria(
-                        plan_id=plan.id, grado_id=grado.id,
-                        materia_id=materia.id, horas_semanales=horas,
-                        max_bloques_por_dia=2, requiere_bloque_doble=False,
-                    ))
-                    print(f"    · {materia_nombre} {horas} h")
+        for materia_nombre, horas in datos['materias']:
+            materia = materias.get((materia_nombre, nivel.nombre))
+            if materia is None:
+                continue
+            if not PlanMateria.query.filter_by(
+                    plan_id=plan.id, materia_id=materia.id).first():
+                db.session.add(PlanMateria(
+                    plan_id=plan.id,
+                    materia_id=materia.id, horas_semanales=horas,
+                    max_bloques_por_dia=2, requiere_bloque_doble=False,
+                ))
+                print(f"    · {materia_nombre} {horas} h")
         db.session.flush()
         planes[plan.nombre] = plan
     return planes

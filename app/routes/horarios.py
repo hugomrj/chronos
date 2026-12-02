@@ -152,7 +152,7 @@ def register_horarios_routes(app):
         avisos_sync = []
         for seccion in secciones:
             plan = {pm.materia_id: pm for pm in PlanMateria.query.filter_by(
-                plan_id=seccion.plan_id, grado_id=seccion.grado_id).all()}
+                plan_id=seccion.plan_id).all()}
             for sm in seccion.materias:
                 pm = plan.get(sm.materia_id)
                 if pm is None:

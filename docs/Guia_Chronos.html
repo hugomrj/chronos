@@ -212,7 +212,7 @@
       <tr><td><b>Profesores → Listado</b></td><td>Docentes, materias que pueden dictar y su carga máxima.</td></tr>
       <tr><td><b>Profesores → Disponibilidad</b></td><td>Días y horarios en que cada docente puede dar clases.</td></tr>
       <tr><td><b>Planificación → Estructura de horarios</b></td><td>Horas de clase y recesos de cada turno.</td></tr>
-      <tr><td><b>Grados → Plan</b></td><td>Materias, horas semanales y máximo por día de cada grado. Las áreas se heredan de la materia.</td></tr>
+      <tr><td><b>Planes → Materias del plan</b></td><td>Materias, horas semanales y máximo por día del plan. Las áreas se heredan de la materia.</td></tr>
       <tr><td><b>Planificación → Unidades académicas</b></td><td>El curso en un año (plan, turno, estructura y sección A/B/C), con su profesor por materia.</td></tr>
       <tr><td><b>Planificación → Reglas</b></td><td>Preferencias pedagógicas opcionales.</td></tr>
       <tr><td><b>Planificación → Horarios</b></td><td>Generar, revisar y publicar el horario.</td></tr>
@@ -257,8 +257,8 @@
   </p>
   <p>
     Cada materia pertenece a <b>un área de conocimiento</b> y a <b>un nivel</b>.
-    También tiene una <b>carga semanal por defecto</b>, que se usa para precargar
-    el plan del grado; el plan puede ajustar ese valor.
+    La carga semanal se define al cargar la materia en el <b>plan de estudios</b>,
+    no en la materia.
     Si necesitás la misma materia en otra área o nivel, creá otro registro.
   </p>
 
@@ -318,17 +318,17 @@
   </ul>
 
   <h2><span class="num">7</span>Plan de estudios</h2>
-  <p>Hay dos niveles de detalle:</p>
+  <p>El plan es el currículo: define las materias y horas que comparten todos sus cursos.</p>
   <table>
     <thead><tr><th style="width: 40%">Dónde</th><th>Para qué</th></tr></thead>
     <tbody>
-      <tr><td><b>Planes → Materias por curso</b></td><td>Define las materias, horas semanales, máximo por día y bloque doble de cada curso dentro del plan. Las áreas se heredan de la materia.</td></tr>
-      <tr><td><b>Unidades académicas → Plan</b></td><td>Cada curso del año puede tener ajustes propios y docentes asignados.</td></tr>
+      <tr><td><b>Planes → Materias del plan</b></td><td>Define una sola vez las materias, horas semanales, máximo por día y bloque doble. Las áreas se heredan de la materia.</td></tr>
+      <tr><td><b>Unidades académicas → Plan de la sección</b></td><td>Cada sección copia las materias del plan y permite asignar docentes y aula requerida.</td></tr>
     </tbody>
   </table>
   <p>La especialidad forma parte de la clave del plan: podés tener dos planes con el mismo nombre si pertenecen a especialidades distintas (por ejemplo «Técnico BATIN» y «Técnico BATAN»).</p>
   <p>Al crear una sección se elige el plan, y sus materias se copian automáticamente. Si después cambiás el plan, podés actualizar la sección con el botón <b>Sincronizar desde el plan</b>.</p>
-  <p>En <b>Áreas de conocimiento</b> definís las <b>horas máximas por semana</b> del área. Ese máximo se aplica a cada grado: la suma de las materias de esa área no puede superarlo. Por ejemplo, Lengua 7 h puede estar formada por Castellano 5 h + Guaraní 2 h.</p>
+  <p>En <b>Áreas de conocimiento</b> definís las <b>horas máximas por semana</b> del área. Ese máximo se aplica al plan: la suma de las materias de esa área no puede superarlo. Por ejemplo, Lengua 7 h puede estar formada por Castellano 5 h + Guaraní 2 h.</p>
   <div class="alerta">
     El sistema avisa si las horas del plan superan los bloques de clase disponibles en la plantilla.
     En ese caso no se puede generar el horario hasta que se ajuste.

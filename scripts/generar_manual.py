@@ -6,6 +6,9 @@ Uso:
 El HTML se genera en docs/Guia_Chronos.html listo para abrir o imprimir.
 El PDF solo se genera si se pasa --pdf y existe una herramienta de conversión
 (weasyprint, chromium o wkhtmltopdf).
+
+Ojo: antes de pisar docs/Guia_Chronos.html revisá el diff. El HTML actual puede
+tener secciones más nuevas que este generador todavía no incluye.
 """
 import argparse
 import datetime
@@ -233,7 +236,7 @@ def html_manual(fecha):
       <tr><td><b>Profesores → Listado</b></td><td>Docentes, materias que pueden dictar y su carga máxima.</td></tr>
       <tr><td><b>Profesores → Disponibilidad</b></td><td>Días y horarios en que cada docente puede dar clases.</td></tr>
       <tr><td><b>Planificación → Estructura de horarios</b></td><td>Horas de clase y recesos de cada turno.</td></tr>
-      <tr><td><b>Grados → Plan</b></td><td>Materias, horas semanales y tipo de plan de cada grado. Las áreas se heredan de la materia.</td></tr>
+      <tr><td><b>Planes → Materias del plan</b></td><td>Materias, horas semanales y máximo por día del plan. Las áreas se heredan de la materia.</td></tr>
       <tr><td><b>Planificación → Secciones y plan</b></td><td>Los cursos concretos (A, B) con su profesor por materia.</td></tr>
       <tr><td><b>Planificación → Reglas</b></td><td>Preferencias pedagógicas opcionales.</td></tr>
       <tr><td><b>Planificación → Horarios</b></td><td>Generar, revisar y publicar el horario.</td></tr>
@@ -278,8 +281,8 @@ def html_manual(fecha):
   </p>
   <p>
     Cada materia pertenece a <b>un área de conocimiento</b> y a <b>un nivel</b>.
-    También tiene una <b>carga semanal por defecto</b>, que se usa para precargar
-    el plan del grado; el plan puede ajustar ese valor.
+    La carga semanal se define al cargar la materia en el <b>plan de estudios</b>,
+    no en la materia.
     Si necesitás la misma materia en otra área o nivel, creá otro registro.
   </p>
 
@@ -321,7 +324,7 @@ def html_manual(fecha):
     <li><b>Disponible</b> (verde): el docente solo podrá dar clases dentro de estas franjas.</li>
     <li><b>No disponible</b> (rojo): siempre se descartan, con el motivo que quieras dejar asentado.</li>
   </ul>
-  <div class="nota"><b>Tranquilidad:</b> si un profesor no tiene franjas cargadas, se entiende que puede dar clase en cualquier horario.</div>
+  <div class="alerta"><b>Importante:</b> si un profesor no tiene ninguna franja <b>disponible</b>, el sistema no le puede asignar horario. Cargá al menos una franja verde.</div>
   <p>Las franjas no pueden superponerse entre sí; el sistema lo controla y avisa si hay conflicto.</p>
   <div class="nota"><b>Formularios y listados:</b> en las pantallas de estructura, al abrir un formulario se oculta el listado para evitar confusiones. Al cerrar o guardar, vuelve.</div>
 
@@ -339,12 +342,12 @@ def html_manual(fecha):
   </ul>
 
   <h2><span class="num">7</span>Plan de estudios</h2>
-  <p>Hay dos niveles de detalle:</p>
+  <p>El plan es el currículo: define las materias y horas que comparten todos sus cursos.</p>
   <table>
     <thead><tr><th style="width: 40%">Dónde</th><th>Para qué</th></tr></thead>
     <tbody>
-      <tr><td><b>Planes → Materias por curso</b></td><td>Define las materias, horas semanales y tipo de plan (común, específico u optativo) de cada curso dentro del plan. Las áreas se heredan de la materia.</td></tr>
-      <tr><td><b>Secciones → Plan</b></td><td>Cada curso concreto puede tener ajustes propios y docentes asignados.</td></tr>
+      <tr><td><b>Planes → Materias del plan</b></td><td>Define una sola vez las materias, horas semanales, máximo por día y bloque doble. Las áreas se heredan de la materia.</td></tr>
+      <tr><td><b>Unidades académicas → Plan de la sección</b></td><td>Cada sección copia las materias del plan y permite asignar docentes y aula requerida.</td></tr>
     </tbody>
   </table>
   <p>La especialidad forma parte de la clave del plan: podés tener dos planes con el mismo nombre si pertenecen a especialidades distintas (por ejemplo «Técnico BATIN» y «Técnico BATAN»).</p>
@@ -450,7 +453,7 @@ def html_manual(fecha):
     <li><b>Horario individual docente</b>: la grilla de un docente con sus horas totales y sus materias,
         separada por ciclo y por turno (por ejemplo “Secundaria · Mañana” y “Secundaria · Tarde”).
         Se imprime desde <i>Horarios docentes</i>.</li>
-    <li><b>Distribución de materias</b>: materias por área y tipo de plan, horas semanales y docente
+    <li><b>Distribución de materias</b>: materias por área, horas semanales y docente
         asignado en cada sección. Se filtra por año, plan y grado.</li>
     <li><b>Presentación para el cliente</b>: resumen visual de funcionalidades en <code>/presentacion</code>.</li>
     <li><b>Imprimir</b>: genera una versión limpia, sin menús, en horizontal, lista para entregar.</li>
