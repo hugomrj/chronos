@@ -248,7 +248,7 @@
       {% endfor %}
     </tbody>
   </table>
-  {% if pagina %}{{ paginador(pagina, 'materias', {'area_id': area.id if area else none}) }}{% endif %}
+  {% if pagina %}{{ paginador(pagina, 'materias', {'area_id': area.id if area else none, 'q': filtro}) }}{% endif %}
   {% else %}
   {{ empty_state('Sin resultados', 'No hay materias que coincidan con la búsqueda.') if filtro else empty_state('Todavía no hay materias', 'Cargá las asignaturas del colegio para después armar el plan de estudios de cada grado.') }}
   {% endif %}

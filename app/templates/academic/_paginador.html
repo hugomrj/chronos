@@ -2,7 +2,13 @@
 {% if pagina and pagina.pages > 1 %}
 {% set ventana = 1 %}
 <div class="pager-row">
-  <span class="pager-info">Mostrando {{ pagina.per_page }} de {{ pagina.total }} registros</span>
+  {% if pagina.items %}
+  {% set desde = (pagina.page - 1) * pagina.per_page + 1 %}
+  {% set hasta = desde + (pagina.items|length) - 1 %}
+  <span class="pager-info">Mostrando {{ desde }}–{{ hasta }} de {{ pagina.total }} registros</span>
+  {% else %}
+  <span class="pager-info">Mostrando 0 de {{ pagina.total }} registros</span>
+  {% endif %}
   <div class="pager">
     <button type="button"
             onclick="location.href='{{ url_for(endpoint, pagina=pagina.prev_num, **args) }}'"

@@ -126,7 +126,7 @@
       {% endfor %}
     </tbody>
   </table>
-  {% if pagina %}{{ paginador(pagina, 'usuarios', {}) }}{% endif %}
+  {% if pagina %}{{ paginador(pagina, 'usuarios', {'q': filtro}) }}{% endif %}
   {% else %}
   {{ empty_state('Sin resultados', 'No hay usuarios que coincidan con la búsqueda.') if filtro else empty_state('Todavía no hay usuarios', 'Creá el primer usuario para que pueda acceder al sistema.') }}
   {% endif %}

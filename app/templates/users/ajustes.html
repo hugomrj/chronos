@@ -54,4 +54,76 @@
     </div>
   </form>
 </section>
+
+<section class="panel glass" style="margin-top: 1rem;">
+  <div class="panel-head">
+    <h2>Base de datos</h2>
+    <span class="status">SQL</span>
+  </div>
+
+  <p class="hint" style="margin: 0 0 1rem;">
+    Descarga una copia completa de la base en formato SQL (estructura y datos).
+    El archivo incluye usuarios y hashes de contraseñas: guardalo en un lugar seguro.
+    Solo el rol master puede descargarlo.
+  </p>
+
+  <div class="form-actions">
+    <a class="btn btn-primary" href="{{ url_for('ajustes_base_datos') }}">
+      Descargar SQL
+    </a>
+  </div>
+</section>
+
+<section class="panel glass" style="margin-top: 1rem;">
+  <div class="panel-head">
+    <h2>Restaurar base de datos</h2>
+    <span class="status">Peligroso</span>
+  </div>
+
+  <p class="hint" style="margin: 0 0 1rem;">
+    Subí un archivo <code>.sql</code> generado con “Descargar SQL”.
+    Si marcás <b>instalación limpia</b>, se borra la base actual y se crea de nuevo.
+    Si no, se reemplazan los objetos sobre la base actual. En ambos casos se pierden
+    los datos actuales que no estén en el archivo.
+  </p>
+
+  <form method="post" action="{{ url_for('ajustes_base_datos_restaurar') }}"
+        enctype="multipart/form-data"
+        onsubmit="return confirm('Se va a reemplazar la base de datos. ¿Continuar?');">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+    <div class="form-grid">
+      <div class="field fw-full">
+        <label for="archivo">Archivo SQL</label>
+        <input class="input" type="file" id="archivo" name="archivo"
+               accept=".sql" required>
+      </div>
+
+      <div class="field fw-full">
+        <label class="switch-row">
+          <input type="checkbox" class="switch" name="limpiar">
+          <span class="switch-state"></span>
+          <span style="margin-left: .5rem; font-weight: 600;">
+            Instalación limpia: borrar y recrear la base
+          </span>
+        </label>
+        <div class="hint">
+          Marcá esta opción para eliminar la base actual y crearla desde cero
+          antes de restaurar. El usuario de la aplicación necesita permiso
+          <code>CREATEDB</code>.
+        </div>
+      </div>
+
+      <div class="field fw-full">
+        <label for="confirmacion">Confirmación</label>
+        <input class="input" id="confirmacion" name="confirmacion"
+               placeholder="Escribí RESTAURAR" autocomplete="off" required>
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <button class="btn btn-danger" type="submit">Restaurar base</button>
+    </div>
+  </form>
+</section>
 {% endblock %}

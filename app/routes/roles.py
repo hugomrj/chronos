@@ -1,6 +1,15 @@
+import os
+import shutil
+import subprocess
 from datetime import datetime, timezone
+from io import BytesIO
 
-from flask import abort, flash, redirect, render_template, request, url_for
+import psycopg2
+from psycopg2 import sql as pgsql
+from flask import (
+    abort, current_app, flash, redirect, render_template, request, send_file,
+    url_for,
+)
 from flask_login import login_required
 from sqlalchemy.exc import IntegrityError
 
@@ -41,6 +50,191 @@ def register_roles_routes(app):
             return redirect(url_for('dashboard'))
         return render_template('users/ajustes.html', crumb='Ajustes de instancia',
                                colegio=colegio, errors=[])
+
+    @app.route('/ajustes/base-datos.sql')
+    @login_required
+    @master_required
+    def ajustes_base_datos():
+        """Descarga un dump SQL completo de la base (solo master)."""
+        pg_dump = shutil.which('pg_dump')
+        if not pg_dump:
+            flash('No se encontró pg_dump en el servidor.', 'error')
+            return redirect(url_for('ajustes'))
+
+        cfg = current_app.config
+        comando = [
+            pg_dump,
+            '--format=plain',
+            '--no-owner',
+            '--no-privileges',
+            '--no-password',
+            '--clean',
+            '--if-exists',
+            '--encoding=UTF8',
+            f"--host={cfg['DB_HOST']}",
+            f"--port={cfg['DB_PORT']}",
+            f"--username={cfg['DB_USER']}",
+            f"--dbname={cfg['DB_NAME']}",
+        ]
+        entorno = os.environ.copy()
+        entorno['PGPASSWORD'] = cfg['DB_PASS'] or ''
+
+        try:
+            resultado = subprocess.run(
+                comando, env=entorno, capture_output=True, timeout=120,
+                check=False,
+            )
+        except subprocess.TimeoutExpired:
+            current_app.logger.error('pg_dump excedió el tiempo límite')
+            flash('La exportación tardó demasiado. Intentá de nuevo.', 'error')
+            return redirect(url_for('ajustes'))
+
+        if resultado.returncode != 0:
+            current_app.logger.error(
+                'pg_dump falló: %s',
+                resultado.stderr.decode('utf-8', 'replace')[:1000],
+            )
+            flash('No se pudo generar el SQL. Revisá el log del servidor.', 'error')
+            return redirect(url_for('ajustes'))
+
+        nombre = (f"chronos_{cfg['DB_NAME']}_"
+                  f"{datetime.now().strftime('%Y%m%d_%H%M')}.sql")
+        # pg_dump 16 no permite excluir una extensión; quitamos sus sentencias
+        # para que la restauración use la que ya crea la ruta de restauración.
+        dump = resultado.stdout.decode('utf-8', 'replace')
+        dump = '\n'.join(
+            linea for linea in dump.splitlines()
+            if not ('EXTENSION' in linea and 'btree_gist' in linea)
+        ) + '\n'
+        respuesta = send_file(
+            BytesIO(dump.encode('utf-8')),
+            mimetype='application/sql',
+            as_attachment=True,
+            download_name=nombre,
+            max_age=0,
+        )
+        respuesta.headers['Cache-Control'] = 'no-store'
+        return respuesta
+
+    @app.route('/ajustes/base-datos/restaurar', methods=['POST'])
+    @login_required
+    @master_required
+    def ajustes_base_datos_restaurar():
+        """Restaura un dump SQL. Con ``limpiar`` recrea la base desde cero."""
+        cfg = current_app.config
+        archivo = request.files.get('archivo')
+        confirmacion = (request.form.get('confirmacion') or '').strip().upper()
+        limpiar = request.form.get('limpiar') == 'on'
+
+        if confirmacion != 'RESTAURAR':
+            flash('Escribí RESTAURAR para confirmar la restauración.', 'error')
+            return redirect(url_for('ajustes'))
+        if not archivo or not archivo.filename:
+            flash('Seleccioná un archivo .sql.', 'error')
+            return redirect(url_for('ajustes'))
+        if not archivo.filename.lower().endswith('.sql'):
+            flash('El archivo debe tener extensión .sql.', 'error')
+            return redirect(url_for('ajustes'))
+        if request.content_length and request.content_length > 100 * 1024 * 1024:
+            flash('El archivo supera el límite de 100 MB.', 'error')
+            return redirect(url_for('ajustes'))
+
+        contenido = archivo.read()
+        if not contenido:
+            flash('El archivo está vacío.', 'error')
+            return redirect(url_for('ajustes'))
+
+        psql = shutil.which('psql')
+        if not psql:
+            flash('No se encontró psql en el servidor.', 'error')
+            return redirect(url_for('ajustes'))
+
+        dbname = cfg['DB_NAME']
+        dbuser = cfg['DB_USER']
+        dbpass = cfg['DB_PASS'] or ''
+        host = cfg['DB_HOST']
+        port = cfg['DB_PORT']
+        entorno = os.environ.copy()
+        entorno['PGPASSWORD'] = dbpass
+
+        def _conectar(nombre_db):
+            return psycopg2.connect(
+                dbname=nombre_db, user=dbuser, password=dbpass,
+                host=host, port=port,
+            )
+
+        try:
+            # Cerrar las conexiones del pool antes de tocar la base.
+            db.session.remove()
+            db.engine.dispose()
+
+            if limpiar:
+                admin = _conectar('postgres')
+                admin.autocommit = True
+                try:
+                    with admin.cursor() as cur:
+                        cur.execute(
+                            pgsql.SQL('DROP DATABASE IF EXISTS {} WITH (FORCE)')
+                            .format(pgsql.Identifier(dbname)))
+                        cur.execute(
+                            pgsql.SQL(
+                                'CREATE DATABASE {} OWNER {} ENCODING {} '
+                                'TEMPLATE template0')
+                            .format(pgsql.Identifier(dbname),
+                                    pgsql.Identifier(dbuser),
+                                    pgsql.Literal('UTF8')))
+                finally:
+                    admin.close()
+
+            # El dump excluye btree_gist; se asegura en la base destino.
+            destino = _conectar(dbname)
+            destino.autocommit = True
+            try:
+                with destino.cursor() as cur:
+                    cur.execute('CREATE EXTENSION IF NOT EXISTS btree_gist')
+            finally:
+                destino.close()
+
+            comando = [
+                psql, '--no-password', '--single-transaction',
+                '--set=ON_ERROR_STOP=1',
+                f'--host={host}', f'--port={port}',
+                f'--username={dbuser}', f'--dbname={dbname}',
+            ]
+            resultado = subprocess.run(
+                comando, input=contenido, env=entorno,
+                capture_output=True, timeout=300,
+            )
+        except subprocess.TimeoutExpired:
+            current_app.logger.error('psql excedió el tiempo límite al restaurar')
+            flash('La restauración tardó más de 5 minutos. '
+                  'Revisá el estado de la base antes de continuar.', 'error')
+            return redirect(url_for('ajustes'))
+        except (psycopg2.Error, OSError) as exc:
+            current_app.logger.error('Error preparando restauración: %s', exc)
+            flash('No se pudo preparar la base para restaurar. '
+                  'Revisá el log del servidor.', 'error')
+            return redirect(url_for('ajustes'))
+        finally:
+            db.session.remove()
+            db.engine.dispose()
+
+        if resultado.returncode != 0:
+            current_app.logger.error(
+                'psql falló al restaurar: %s',
+                resultado.stderr.decode('utf-8', 'replace')[:2000],
+            )
+            if limpiar:
+                flash('La restauración falló. La base fue recreada pero quedó '
+                      'sin datos; revisá el archivo y el log del servidor.', 'error')
+            else:
+                flash('La restauración falló y se revirtió. '
+                      'Revisá el archivo y el log del servidor.', 'error')
+            return redirect(url_for('ajustes'))
+
+        flash('Base de datos restaurada correctamente. '
+              'Si corresponde, volvé a iniciar sesión.', 'success')
+        return redirect(url_for('ajustes'))
 
     @app.route('/ajustes/guardar', methods=['POST'])
     @login_required
