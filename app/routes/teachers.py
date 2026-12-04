@@ -72,6 +72,12 @@ def register_teachers_routes(app):
                     'id': sec.id,
                     'etiqueta': sec.etiqueta,
                     'nivel': sec.grado.nivel.nombre,
+                    'especialidad': (
+                        (sec.especialidad or sec.grado.especialidad
+                         or (sec.plan.especialidad if sec.plan else None)).nombre
+                        if (sec.especialidad or sec.grado.especialidad
+                            or (sec.plan and sec.plan.especialidad))
+                        else ''),
                     'turno': sec.turno.nombre if sec.turno else '',
                 }
                 for sec in secciones_anio

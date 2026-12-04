@@ -257,6 +257,7 @@
               const opt = document.createElement('option');
               opt.value = sec.id;
               opt.textContent = sec.etiqueta + ' · ' + sec.nivel
+                + (sec.especialidad ? ' · ' + sec.especialidad : '')
                 + (sec.turno ? ' · ' + sec.turno : '');
               select.appendChild(opt);
             });
@@ -271,7 +272,9 @@
               if (restricciones.some(r => r[0] == mid && r[1] == sec.id)) {
                 elegidos.set(String(sec.id), {
                   texto: sec.etiqueta,
-                  sub: sec.nivel + (sec.turno ? ' · ' + sec.turno : ''),
+                  sub: sec.nivel
+                    + (sec.especialidad ? ' · ' + sec.especialidad : '')
+                    + (sec.turno ? ' · ' + sec.turno : ''),
                 });
               }
             });
@@ -311,7 +314,9 @@
               if (sec) {
                 elegidos.set(String(sec.id), {
                   texto: sec.etiqueta,
-                  sub: sec.nivel + (sec.turno ? ' · ' + sec.turno : ''),
+                  sub: sec.nivel
+                    + (sec.especialidad ? ' · ' + sec.especialidad : '')
+                    + (sec.turno ? ' · ' + sec.turno : ''),
                 });
               }
               select.value = '';
