@@ -104,10 +104,10 @@
 
       {% if secciones %}
       <div class="field fw-full">
-        <label>Secciones permitidas <span class="opt">(opcional)</span></label>
+        <label>Secciones permitidas por materia <span class="opt">(opcional)</span></label>
         <div class="hint" style="margin-bottom:.5rem">
-          Por defecto puede dictar en todas. Activá «Restringir» solo en las
-          materias que quieras limitar a ciertas secciones.
+          La restricción es por materia: elegí en qué secciones puede dictar
+          cada una. Por defecto, en todas.
         </div>
         <div id="secPorMateria" class="sec-por-materia"></div>
       </div>
@@ -216,8 +216,7 @@
         const cont = document.getElementById('secPorMateria');
         if (!cont) return;
 
-        const seccionIds = {{ secciones|map(attribute='id')|list|tojson }};
-        const etiquetas = {{ secciones_etiquetas|tojson }};
+        const seccionesInfo = {{ secciones_info|tojson }};
         const restricciones = {{ restricciones|map('list')|list|tojson }};
 
         function dibujar() {
@@ -254,10 +253,11 @@
             const select = document.createElement('select');
             select.className = 'input vanilla-select sec-add';
             select.innerHTML = '<option value="">Agregar sección…</option>';
-            seccionIds.forEach((sid, i) => {
+            seccionesInfo.forEach(sec => {
               const opt = document.createElement('option');
-              opt.value = sid;
-              opt.textContent = etiquetas[i];
+              opt.value = sec.id;
+              opt.textContent = sec.etiqueta + ' · ' + sec.nivel
+                + (sec.turno ? ' · ' + sec.turno : '');
               select.appendChild(opt);
             });
             body.appendChild(select);
@@ -267,18 +267,23 @@
             body.appendChild(sel);
 
             const elegidos = new Map();
-            seccionIds.forEach((sid, i) => {
-              if (restricciones.some(r => r[0] == mid && r[1] == sid)) {
-                elegidos.set(String(sid), etiquetas[i]);
+            seccionesInfo.forEach(sec => {
+              if (restricciones.some(r => r[0] == mid && r[1] == sec.id)) {
+                elegidos.set(String(sec.id), {
+                  texto: sec.etiqueta,
+                  sub: sec.nivel + (sec.turno ? ' · ' + sec.turno : ''),
+                });
               }
             });
 
             function pintar() {
               sel.innerHTML = '';
-              elegidos.forEach((texto, sid) => {
+              elegidos.forEach((datos, sid) => {
                 const card = document.createElement('div');
                 card.className = 'check-item';
-                card.innerHTML = '<span class="picker-tag">' + texto + '</span>'
+                card.innerHTML = '<span class="picker-tag">' + datos.texto
+                  + (datos.sub ? '<small class="check-sub">' + datos.sub + '</small>' : '')
+                  + '</span>'
                   + '<button type="button" class="picker-del" data-id="' + sid
                   + '" aria-label="Quitar">×</button>';
                 sel.appendChild(card);
@@ -302,7 +307,13 @@
             select.addEventListener('change', () => {
               const opt = select.selectedOptions[0];
               if (!opt || !opt.value) return;
-              elegidos.set(String(opt.value), opt.textContent.trim());
+              const sec = seccionesInfo.find(x => String(x.id) === String(opt.value));
+              if (sec) {
+                elegidos.set(String(sec.id), {
+                  texto: sec.etiqueta,
+                  sub: sec.nivel + (sec.turno ? ' · ' + sec.turno : ''),
+                });
+              }
               select.value = '';
               if (select._vanilla) select._vanilla.refresh();
               pintar();

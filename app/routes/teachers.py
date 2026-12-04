@@ -67,7 +67,15 @@ def register_teachers_routes(app):
             ).order_by(Especialidad.nombre).all(),
             especialidades_sel=(set(edit.especialidades) if edit else set()),
             materia_nombres={str(m.id): m.nombre for m in materias},
-            secciones_etiquetas=[sec.etiqueta for sec in secciones_anio],
+            secciones_info=[
+                {
+                    'id': sec.id,
+                    'etiqueta': sec.etiqueta,
+                    'nivel': sec.grado.nivel.nombre,
+                    'turno': sec.turno.nombre if sec.turno else '',
+                }
+                for sec in secciones_anio
+            ],
             secciones=secciones_anio,
             restricciones=({
                 (f.materia_id, f.seccion_id) for f in edit.materia_secciones
