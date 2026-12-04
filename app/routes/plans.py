@@ -304,6 +304,16 @@ def register_plan_routes(app):
                 Grado.id.in_(grado_ids), Grado.nivel_id == nivel.id).all()
             if len(grados) != len(set(grado_ids)):
                 errors.append('Algún curso no pertenece al nivel elegido.')
+            else:
+                for grado in grados:
+                    if (especialidad and grado.especialidad_id is not None
+                            and grado.especialidad_id != especialidad.id):
+                        nombre_esp = grado.especialidad.nombre
+                        errors.append(
+                            f'El curso {grado.nombre} es de {nombre_esp}, '
+                            f'no de {especialidad.nombre}.'
+                        )
+                        break
 
         if errors:
             return render_template('academic/planes.html',

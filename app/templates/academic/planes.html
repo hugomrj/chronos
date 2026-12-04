@@ -3,7 +3,7 @@
 {% block title %}Planes de estudio{% endblock %}
 
 {% block content %}
-{{ page_head('Planes de estudio', 'Materias y horas de cada curso. Puede tener una especialidad.') }}
+{{ page_head('Planes de estudio', 'Materias y horas del plan. Puede tener una especialidad.') }}
 
 {% if edit or form or request.args.get('nuevo') %}
 {% set v_nivel = (form.get('nivel_id') or '') if form else (edit.nivel_id if edit else '') %}
@@ -53,13 +53,15 @@
           <option value="">Seleccioná un curso…</option>
           {% for g in grados %}
           <option value="{{ g.id }}" data-nivel="{{ g.nivel_id }}"
+                  data-especialidad="{{ g.especialidad_id or '' }}"
                   {{ 'selected' if (g.id|string) in seleccionados_str }}>
-            {{ g.nivel.nombre }} · {{ g.nombre }}
+            {{ g.nombre }} · {{ g.nivel.nombre }}{% if g.especialidad %} · {{ g.especialidad.nombre }}{% endif %}
           </option>
           {% endfor %}
         </select>
         <div class="hint">
-          Solo aparecen los cursos del nivel elegido. Cada curso pasa a ser una tarjeta.
+          Elegí nivel y especialidad. Solo se muestran los cursos que coinciden.
+          Cada curso pasa a ser una tarjeta.
         </div>
         <div id="pickerSel" class="picker-sel"></div>
       </div>
@@ -83,13 +85,18 @@
   const picker = document.getElementById('grado_pick');
   const cont = document.getElementById('pickerSel');
   const nivel = document.getElementById('nivel_id');
+  const especialidad = document.getElementById('especialidad_id');
   if (!picker || !cont) return;
 
   const elegidos = new Map();
   {% for gid in seleccionados_str %}
   (function () {
     const opt = Array.from(picker.options).find(o => o.value === '{{ gid }}');
-    if (opt) elegidos.set(opt.value, { texto: opt.text.trim(), nivel: opt.dataset.nivel });
+    if (opt) elegidos.set(opt.value, {
+      texto: opt.text.trim(),
+      nivel: opt.dataset.nivel,
+      especialidad: opt.dataset.especialidad || ''
+    });
   })();
   {% endfor %}
 
@@ -126,38 +133,60 @@
     });
   }
 
-  // Al elegir un nivel, se ocultan los cursos de otros niveles
-  // y se descartan las tarjetas que ya no corresponden.
-  function filtrarPorNivel() {
+  // Solo se muestran los cursos del nivel y la especialidad elegidos.
+  // Las tarjetas que dejan de corresponder se descartan.
+  function filtrarCursos() {
     const nid = nivel ? nivel.value : '';
+    const eid = especialidad ? especialidad.value : '';
     let quitadas = false;
+
     Array.from(picker.options).forEach(opt => {
       if (!opt.value) return;
-      const visible = !nid || opt.dataset.nivel === nid;
+      const nivelOk = !nid || opt.dataset.nivel === nid;
+      // Si el plan tiene especialidad, se muestran los cursos de esa
+      // especialidad y también los que no tienen especialidad (LEFT JOIN).
+      const espOk = !eid || !opt.dataset.especialidad
+        || opt.dataset.especialidad === eid;
+      const visible = nivelOk && espOk;
       opt.hidden = !visible;
       opt.disabled = !visible;
     });
-    if (picker.selectedOptions[0] && picker.selectedOptions[0].disabled) picker.value = '';
 
-    if (nid) {
-      elegidos.forEach((datos, id) => {
-        if (datos.nivel !== nid) { elegidos.delete(id); quitadas = true; }
-      });
+    if (picker.selectedOptions[0] && picker.selectedOptions[0].disabled) {
+      picker.value = '';
     }
+
+    elegidos.forEach((datos, id) => {
+      const nivelOk = !nid || datos.nivel === nid;
+      const espOk = !eid || !datos.especialidad
+        || datos.especialidad === eid;
+      if (!nivelOk || !espOk) {
+        elegidos.delete(id);
+        quitadas = true;
+      }
+    });
+
+    // Refrescar el dropdown visual para que respete hidden/disabled.
+    if (picker._vanilla) picker._vanilla.refresh();
     if (quitadas) pintar();
   }
 
   picker.addEventListener('change', () => {
     const opt = picker.selectedOptions[0];
     if (!opt || !opt.value) return;
-    elegidos.set(opt.value, { texto: opt.text.trim(), nivel: opt.dataset.nivel });
+    elegidos.set(opt.value, {
+      texto: opt.text.trim(),
+      nivel: opt.dataset.nivel,
+      especialidad: opt.dataset.especialidad || ''
+    });
     picker.value = '';
     pintar();
   });
 
-  if (nivel) nivel.addEventListener('change', filtrarPorNivel);
+  if (nivel) nivel.addEventListener('change', filtrarCursos);
+  if (especialidad) especialidad.addEventListener('change', filtrarCursos);
 
-  filtrarPorNivel();
+  filtrarCursos();
   pintar();
 })();
 </script>

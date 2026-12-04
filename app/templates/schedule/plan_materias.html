@@ -44,14 +44,17 @@
       <div class="field fw-2">
         <label for="materia_id">Materia</label>
         {% if edit %}
-        <input class="input readonly" type="text" value="{{ edit.materia.nombre }}" readonly>
+        <input class="input readonly" type="text"
+               value="{{ edit.materia.nombre }}{% if edit.materia.especialidades %} · {{ edit.materia.especialidades|map(attribute='nombre')|join(', ') }}{% endif %}"
+               readonly>
         {% else %}
-        <select class="input vanilla-select" id="materia_id" name="materia_id" required
-                {% if not edit %}onchange="var o=this.options[this.selectedIndex]; document.getElementById('horas_semanales').value=o.dataset.horas||''"{% endif %}>
+        <select class="input vanilla-select" id="materia_id" name="materia_id" required>
           <option value="">Seleccioná una materia</option>
           {% for m in materias %}
           {% if m.id not in items|map(attribute='materia_id')|list %}
-          <option value="{{ m.id }}" data-horas="{{ m.horas_semanales }}" {{ 'selected' if (v_materia|string) == (m.id|string) }}>{{ m.nombre }}{% if m.area %} · {{ m.area.nombre }}{% endif %}</option>
+          <option value="{{ m.id }}" {{ 'selected' if (v_materia|string) == (m.id|string) }}>
+            {{ m.nombre }}{% if m.especialidades %} · {{ m.especialidades|map(attribute='nombre')|join(', ') }}{% endif %}{% if m.area %} · {{ m.area.nombre }}{% endif %}
+          </option>
           {% endif %}
           {% endfor %}
         </select>

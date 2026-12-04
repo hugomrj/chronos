@@ -66,6 +66,8 @@ class VanillaSelect {
         }
 
         originalOptions.forEach(opt => {
+            // Las opciones ocultas/deshabilitadas no se muestran en el dropdown.
+            if (opt.hidden || opt.disabled) return;
             const li = document.createElement('li');
             li.className = 'vs-option';
             li.dataset.value = opt.value;
