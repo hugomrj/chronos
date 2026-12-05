@@ -346,9 +346,8 @@ def register_schedule_routes(app):
         es_edicion = bloque is not None
 
         inicio = parse_time(request.form.get('hora_inicio'))
+        fin = parse_time(request.form.get('hora_fin'))
         tipo = request.form.get('tipo') or 'clase'
-        referencia = colegio.minutos_hora_catedra or 40
-        duracion = parse_int(request.form.get('duracion_min'), referencia) or referencia
         cantidad = 1 if es_edicion else (parse_int(
             request.form.get('cantidad'), 1) or 1)
 
@@ -364,19 +363,29 @@ def register_schedule_routes(app):
             errors.append('Seleccioná al menos un día.')
         if not inicio:
             errors.append('Completá la hora de inicio.')
-        if duracion < 5 or duracion > 240:
-            errors.append('La duración debe estar entre 5 y 240 minutos.')
+        if not fin:
+            errors.append('Completá la hora de fin.')
         if cantidad < 1 or cantidad > 4:
             errors.append('La cantidad de bloques debe estar entre 1 y 4.')
         if tipo not in ('clase', 'receso'):
             errors.append('El tipo de bloque no es válido.')
 
-        inicio_min = None
-        if inicio:
+        inicio_min = fin_min = None
+        cada = None
+        if inicio and fin:
             inicio_min = inicio.hour * 60 + inicio.minute
-            fin_total = inicio_min + duracion * cantidad
-            if fin_total > 24 * 60:
-                errors.append('Los bloques no pueden pasar la medianoche.')
+            fin_min = fin.hour * 60 + fin.minute
+            if fin_min <= inicio_min:
+                errors.append('La hora de fin debe ser posterior a la de inicio.')
+            else:
+                total = fin_min - inicio_min
+                if total % cantidad != 0:
+                    errors.append(
+                        f'No se puede dividir {total} min en {cantidad} bloques iguales.')
+                else:
+                    cada = total // cantidad
+                    if cada < 1:
+                        errors.append('Cada bloque debe durar al menos 1 minuto.')
 
         numero_edit = None
         if es_edicion:
@@ -396,8 +405,8 @@ def register_schedule_routes(app):
                     base = max((b.numero for b in existentes), default=0) + 1
 
                 for i in range(cantidad):
-                    ini_i = inicio_min + i * duracion
-                    fin_i = ini_i + duracion
+                    ini_i = inicio_min + i * cada
+                    fin_i = ini_i + cada
                     h_ini = time(ini_i // 60, ini_i % 60)
                     h_fin = time(fin_i // 60, fin_i % 60)
                     numero_i = base + i

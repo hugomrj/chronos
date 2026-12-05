@@ -78,9 +78,9 @@
       </div>
       <div class="field fw-1">
         <label for="hora_fin">Hasta</label>
-        <input class="input" id="hora_fin" type="time" readonly
+        <input class="input" id="hora_fin" name="hora_fin" type="time" required
                value="{{ form.get('hora_fin') or (edit_bloque.hora_fin.strftime('%H:%M') if edit_bloque else '') }}">
-        <div class="hint">Calculado automáticamente.</div>
+        <div class="hint">El «Hasta» manda. La duración solo lo calcula.</div>
       </div>
 
       <div class="field fw-full" id="durWrap">
@@ -205,8 +205,18 @@
     const n = cantidad ? parseInt(cantidad.value, 10) || 1 : 1;
     fin.value = aHora(aMin(inicio.value) + parseInt(opt.value, 10) * n);
   }
+  function sincronizarDuracion() {
+    if (!inicio.value || !fin.value) return;
+    const n = cantidad ? parseInt(cantidad.value, 10) || 1 : 1;
+    const total = aMin(fin.value) - aMin(inicio.value);
+    if (total > 0 && total % n === 0) {
+      const cada = total / n;
+      durOpts.forEach(o => { o.checked = Number(o.value) === cada; });
+    }
+  }
   durOpts.forEach(o => o.addEventListener('change', calcular));
   inicio.addEventListener('change', calcular);
+  fin.addEventListener('change', sincronizarDuracion);
   if (cantidad) cantidad.addEventListener('change', calcular);
 
   function actualizarTipo() {
@@ -215,7 +225,7 @@
   }
   if (tipo) tipo.addEventListener('change', actualizarTipo);
   actualizarTipo();
-  calcular();
+  if (fin.value) sincronizarDuracion(); else calcular();
 })();
 </script>
 {% endblock %}
