@@ -200,7 +200,14 @@
         <td class="c-state">{{ s.turno.nombre if s.turno else '—' }}</td>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">{{ s.aula_base.nombre if s.aula_base else '—' }}</td>{% endif %}
         <td class="c-state">{{ s.plantilla.nombre if s.plantilla else '—' }}</td>
-        <td class="c-state">{{ s.plan.nombre if s.plan else '—' }}</td>
+        {% set esp = s.especialidad
+           or (s.plan.especialidad if s.plan else None)
+           or s.grado.especialidad %}
+        <td class="c-state">
+          {% if s.plan %}{{ s.plan.nombre }}{% endif %}
+          {% if esp %}<div class="hint">{{ esp.nombre }}</div>{% endif %}
+          {% if not s.plan and not esp %}—{% endif %}
+        </td>
         <td>
           {% if not planificada %}
             <span class="hint">—</span>
