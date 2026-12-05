@@ -170,12 +170,13 @@
     <thead>
       <tr>
         <th style="width: 18%;">Unidad académica</th>
+        <th class="c-state">Especialidad</th>
         <th class="c-state">Sección</th>
         <th class="c-state">Estado</th>
         <th class="c-state">Turno</th>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<th class="c-state">Aula base</th>{% endif %}
         <th class="c-state">Estructura</th>
-        <th>Plan / especialidad</th>
+        <th>Plan de estudios</th>
         <th class="c-state">Horas</th>
         <th style="width: 175px; text-align: right;">Acciones</th>
       </tr>
@@ -185,12 +186,18 @@
       {% set total = s.materias|sum(attribute='horas_semanales') %}
       {% set disp = (s.plantilla.bloques|selectattr('tipo', 'equalto', 'clase')|list|length) if s.plantilla else 0 %}
       {% set planificada = s.plan_id and s.turno_id and s.plantilla_id %}
+      {% set esp = s.especialidad
+         or (s.plan.especialidad if s.plan else None)
+         or s.grado.especialidad %}
       <tr>
         <td>
           <b>{{ s.grado.nombre }}</b>
           <div class="hint" style="margin-top: 0.1rem;">
-            {{ s.grado.nivel.nombre }}{% if s.especialidad %} · {{ s.especialidad.nombre }}{% endif %}
+            {{ s.grado.nivel.nombre }}
           </div>
+        </td>
+        <td class="c-state">
+          {% if esp %}<span class="status">{{ esp.nombre }}</span>{% else %}—{% endif %}
         </td>
         <td class="c-state">{{ s.nombre or 'Única' }}</td>
         <td class="c-state">
@@ -200,14 +207,7 @@
         <td class="c-state">{{ s.turno.nombre if s.turno else '—' }}</td>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">{{ s.aula_base.nombre if s.aula_base else '—' }}</td>{% endif %}
         <td class="c-state">{{ s.plantilla.nombre if s.plantilla else '—' }}</td>
-        {% set esp = s.especialidad
-           or (s.plan.especialidad if s.plan else None)
-           or s.grado.especialidad %}
-        <td class="c-state">
-          {% if s.plan %}{{ s.plan.nombre }}{% endif %}
-          {% if esp %}<div class="hint">{{ esp.nombre }}</div>{% endif %}
-          {% if not s.plan and not esp %}—{% endif %}
-        </td>
+        <td class="c-state">{{ s.plan.nombre if s.plan else '—' }}</td>
         <td>
           {% if not planificada %}
             <span class="hint">—</span>
