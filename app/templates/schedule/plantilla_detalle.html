@@ -24,7 +24,13 @@
 
 {% if request.args.get('nuevo') or edit_bloque or form %}
 {% set v_dia = (form.get('dia_semana') or '') if form else (edit_bloque.dia_semana if edit_bloque else dia_sel) %}
+{% set v_dias = form.getlist('dias') if form else ([edit_bloque.dia_semana] if edit_bloque else [dia_sel]) %}
+{% set v_dias_str = v_dias|map('string')|list %}
 {% set v_tipo = (form.get('tipo') or '') if form else (edit_bloque.tipo if edit_bloque else 'clase') %}
+{% set dur_edit = (((edit_bloque.hora_fin.hour * 60 + edit_bloque.hora_fin.minute) - (edit_bloque.hora_inicio.hour * 60 + edit_bloque.hora_inicio.minute)) if edit_bloque else minutos_hora_catedra) %}
+{% set v_dur = (form.get('duracion_min')|int if form and form.get('duracion_min') else dur_edit) %}
+{% set v_cant = ((form.get('cantidad')|int) if form and form.get('cantidad') else 1) %}
+{% set valores_dur = [minutos_hora_catedra - 10, minutos_hora_catedra - 5, minutos_hora_catedra, minutos_hora_catedra + 5, minutos_hora_catedra + 10] %}
 <section class="panel glass" style="margin-bottom: 1rem;">
   <div class="panel-head">
     <h2>{{ 'Editar bloque' if edit_bloque else 'Nuevo bloque' }}</h2>
@@ -35,6 +41,7 @@
     {{ form_errors(errors) }}
     {% if edit_bloque %}<input type="hidden" name="id" value="{{ edit_bloque.id }}">{% endif %}
     <div class="form-grid">
+      {% if edit_bloque %}
       <div class="field fw-1">
         <label for="dia_semana">Día</label>
         <select class="input vanilla-select" id="dia_semana" name="dia_semana" required>
@@ -46,8 +53,24 @@
       <div class="field fw-1">
         <label for="numero">Número</label>
         <input class="input" id="numero" name="numero" type="number" min="1"
-               value="{{ form.get('numero') or (edit_bloque.numero if edit_bloque else (por_dia[dia_sel]|length + 1)) }}" required>
+               value="{{ form.get('numero') or edit_bloque.numero }}" required>
       </div>
+      {% else %}
+      <div class="field fw-full">
+        <label>Días</label>
+        <div class="dias-pick">
+          {% for numero, nombre in dias.items() %}
+          <label class="dia-chip">
+            <input type="checkbox" name="dias" value="{{ numero }}"
+                   {{ 'checked' if (numero|string) in v_dias_str }}>
+            <span>{{ nombre[:3] }}</span>
+          </label>
+          {% endfor %}
+        </div>
+        <div class="hint">Se crean los mismos bloques en cada día marcado. La numeración se asigna automáticamente por día.</div>
+      </div>
+      {% endif %}
+
       <div class="field fw-1">
         <label for="hora_inicio">Desde</label>
         <input class="input" id="hora_inicio" name="hora_inicio" type="time"
@@ -55,19 +78,42 @@
       </div>
       <div class="field fw-1">
         <label for="hora_fin">Hasta</label>
-        <input class="input" id="hora_fin" name="hora_fin" type="time"
-               value="{{ form.get('hora_fin') or (edit_bloque.hora_fin.strftime('%H:%M') if edit_bloque else '') }}" required>
+        <input class="input" id="hora_fin" type="time" readonly
+               value="{{ form.get('hora_fin') or (edit_bloque.hora_fin.strftime('%H:%M') if edit_bloque else '') }}">
+        <div class="hint">Calculado automáticamente.</div>
       </div>
-      <div class="field fw-1" id="durWrap">
-        <label for="horas_catedra">Duración</label>
-        <select class="input vanilla-select" id="horas_catedra">
-          <option value="">—</option>
-          {% for n in range(1, 9) %}
-          <option value="{{ n }}">{{ n }} h cátedra ({{ n * minutos_hora_catedra }} min)</option>
+
+      <div class="field fw-full" id="durWrap">
+        <label>Duración</label>
+        <div class="duracion-opts">
+          {% for mins in valores_dur %}
+          <label class="duracion-opt">
+            <input type="radio" name="duracion_min" value="{{ mins }}"
+                   {{ 'checked' if v_dur == mins }}>
+            <span>{{ mins }} min</span>
+          </label>
+          {% endfor %}
+          {% if v_dur not in valores_dur %}
+          <label class="duracion-opt">
+            <input type="radio" name="duracion_min" value="{{ v_dur }}" checked>
+            <span>{{ v_dur }} min (actual)</span>
+          </label>
+          {% endif %}
+        </div>
+      </div>
+
+      {% if not edit_bloque %}
+      <div class="field fw-1">
+        <label for="cantidad">Cantidad de bloques</label>
+        <select class="input vanilla-select" id="cantidad" name="cantidad">
+          {% for n in range(1, 5) %}
+          <option value="{{ n }}" {{ 'selected' if v_cant == n }}>{{ n }}</option>
           {% endfor %}
         </select>
-        <div class="hint">Calcula «Hasta».</div>
+        <div class="hint">Se crean consecutivos desde «Desde».</div>
       </div>
+      {% endif %}
+
       <div class="field fw-1">
         <label for="tipo">Tipo</label>
         <select class="input vanilla-select" id="tipo" name="tipo">
@@ -137,13 +183,13 @@
 </section>
 <script>
 (function () {
-  const minutos = {{ minutos_hora_catedra }};
   const inicio = document.getElementById('hora_inicio');
   const fin = document.getElementById('hora_fin');
-  const dur = document.getElementById('horas_catedra');
   const tipo = document.getElementById('tipo');
   const wrap = document.getElementById('durWrap');
-  if (!inicio || !fin || !dur) return;
+  const cantidad = document.getElementById('cantidad');
+  const durOpts = document.querySelectorAll('input[name="duracion_min"]');
+  if (!inicio || !fin) return;
 
   function aMin(v) {
     const p = v.split(':');
@@ -154,17 +200,14 @@
     return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
   }
   function calcular() {
-    if (!dur.value || !inicio.value) return;
-    fin.value = aHora(aMin(inicio.value) + parseInt(dur.value, 10) * minutos);
+    const opt = document.querySelector('input[name="duracion_min"]:checked');
+    if (!inicio.value || !opt) return;
+    const n = cantidad ? parseInt(cantidad.value, 10) || 1 : 1;
+    fin.value = aHora(aMin(inicio.value) + parseInt(opt.value, 10) * n);
   }
-  function sincronizar() {
-    if (!inicio.value || !fin.value) return;
-    const d = aMin(fin.value) - aMin(inicio.value);
-    if (d > 0 && d % minutos === 0 && d / minutos <= 8) dur.value = String(d / minutos);
-  }
-
-  dur.addEventListener('change', calcular);
+  durOpts.forEach(o => o.addEventListener('change', calcular));
   inicio.addEventListener('change', calcular);
+  if (cantidad) cantidad.addEventListener('change', calcular);
 
   function actualizarTipo() {
     const esReceso = tipo && tipo.value === 'receso';
@@ -172,7 +215,7 @@
   }
   if (tipo) tipo.addEventListener('change', actualizarTipo);
   actualizarTipo();
-  sincronizar();
+  calcular();
 })();
 </script>
 {% endblock %}

@@ -1927,3 +1927,45 @@ a.btn, a.btn:hover, a.btn:focus, a.btn:active {
 
 
 .sec-materia-head.sin-titulo { justify-content: flex-end; }
+
+
+/* Estructura: días, duración y cantidad de bloques */
+.dias-pick { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.dia-chip,
+.duracion-opt {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--brd);
+  border-radius: 0.5rem;
+  background: var(--field);
+  color: var(--text-2);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  user-select: none;
+}
+.dia-chip input,
+.duracion-opt input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+.dia-chip:has(input:checked),
+.duracion-opt:has(input:checked) {
+  background: color-mix(in srgb, var(--acc) 16%, var(--field));
+  border-color: var(--acc);
+  color: var(--acc-txt);
+}
+.dia-chip:focus-within,
+.duracion-opt:focus-within {
+  outline: 2px solid color-mix(in srgb, var(--acc) 45%, transparent);
+  outline-offset: 2px;
+}
+.duracion-opts { display: flex; flex-wrap: wrap; gap: 0.375rem; }
+.duracion-opt { min-width: 5rem; }

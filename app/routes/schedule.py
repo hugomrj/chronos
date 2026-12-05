@@ -1,3 +1,5 @@
+from datetime import time
+
 from flask import abort, flash, redirect, render_template, request, url_for
 from flask_login import login_required
 from sqlalchemy.exc import IntegrityError
@@ -341,83 +343,119 @@ def register_schedule_routes(app):
         bloque = db.session.get(Bloque, bloque_id) if bloque_id else None
         if bloque and bloque.plantilla_id != plantilla.id:
             bloque = None
+        es_edicion = bloque is not None
 
-        dia = parse_int(request.form.get('dia_semana'))
-        numero = parse_int(request.form.get('numero'))
         inicio = parse_time(request.form.get('hora_inicio'))
-        fin = parse_time(request.form.get('hora_fin'))
         tipo = request.form.get('tipo') or 'clase'
+        referencia = colegio.minutos_hora_catedra or 40
+        duracion = parse_int(request.form.get('duracion_min'), referencia) or referencia
+        cantidad = 1 if es_edicion else (parse_int(
+            request.form.get('cantidad'), 1) or 1)
+
+        if es_edicion:
+            dia = parse_int(request.form.get('dia_semana'))
+            dias = [dia] if dia in DIAS_SEMANA else []
+        else:
+            dias = [parse_int(x) for x in request.form.getlist('dias')]
+            dias = [d for d in dias if d in DIAS_SEMANA]
 
         errors = []
-        if dia not in DIAS_SEMANA:
-            errors.append('Seleccioná un día válido.')
-        if not numero or numero < 1:
-            errors.append('El número de bloque debe ser mayor a cero.')
-        if not inicio or not fin:
-            errors.append('Completá la hora de inicio y de fin.')
-        elif fin <= inicio:
-            errors.append('La hora de fin debe ser posterior a la de inicio.')
-        elif tipo == 'clase':
-            minutos_catedra = colegio.minutos_hora_catedra or 40
-            duracion = ((fin.hour * 60 + fin.minute)
-                        - (inicio.hour * 60 + inicio.minute))
-            if duracion % minutos_catedra != 0:
-                errors.append(
-                    f'La duración de una clase debe ser múltiplo de '
-                    f'{minutos_catedra} min (hora cátedra).'
-                )
+        if not dias:
+            errors.append('Seleccioná al menos un día.')
+        if not inicio:
+            errors.append('Completá la hora de inicio.')
+        if duracion < 5 or duracion > 240:
+            errors.append('La duración debe estar entre 5 y 240 minutos.')
+        if cantidad < 1 or cantidad > 4:
+            errors.append('La cantidad de bloques debe estar entre 1 y 4.')
         if tipo not in ('clase', 'receso'):
             errors.append('El tipo de bloque no es válido.')
 
-        if not errors:
-            duplicado = Bloque.query.filter(
-                Bloque.plantilla_id == plantilla.id,
-                Bloque.dia_semana == dia,
-                Bloque.numero == numero,
-                Bloque.id != (bloque.id if bloque else -1),
-            ).first()
-            if duplicado:
-                errors.append(f'Ya existe el bloque N° {numero} para ese día.')
+        inicio_min = None
+        if inicio:
+            inicio_min = inicio.hour * 60 + inicio.minute
+            fin_total = inicio_min + duracion * cantidad
+            if fin_total > 24 * 60:
+                errors.append('Los bloques no pueden pasar la medianoche.')
 
-            solape = Bloque.query.filter(
-                Bloque.plantilla_id == plantilla.id,
-                Bloque.dia_semana == dia,
-                Bloque.hora_inicio < fin,
-                Bloque.hora_fin > inicio,
-                Bloque.id != (bloque.id if bloque else -1),
-            ).first()
-            if solape:
-                errors.append(
-                    f'El horario se solapa con el bloque '
-                    f'{solape.hora_inicio.strftime("%H:%M")}–'
-                    f'{solape.hora_fin.strftime("%H:%M")}.'
-                )
+        numero_edit = None
+        if es_edicion:
+            numero_edit = parse_int(request.form.get('numero'))
+            if not numero_edit or numero_edit < 1:
+                errors.append('El número de bloque debe ser mayor a cero.')
+
+        nuevos = []
+        if not errors:
+            for dia in dias:
+                existentes = Bloque.query.filter_by(
+                    plantilla_id=plantilla.id, dia_semana=dia).all()
+                if es_edicion:
+                    existentes = [b for b in existentes if b.id != bloque.id]
+                    base = numero_edit
+                else:
+                    base = max((b.numero for b in existentes), default=0) + 1
+
+                for i in range(cantidad):
+                    ini_i = inicio_min + i * duracion
+                    fin_i = ini_i + duracion
+                    h_ini = time(ini_i // 60, ini_i % 60)
+                    h_fin = time(fin_i // 60, fin_i % 60)
+                    numero_i = base + i
+
+                    for b in existentes:
+                        if h_ini < b.hora_fin and h_fin > b.hora_inicio:
+                            errors.append(
+                                f'{DIAS_SEMANA[dia]}: el bloque '
+                                f'{h_ini.strftime("%H:%M")}–{h_fin.strftime("%H:%M")} '
+                                f'se solapa con {b.hora_inicio.strftime("%H:%M")}–'
+                                f'{b.hora_fin.strftime("%H:%M")}.')
+                            break
+                    for b in nuevos:
+                        if (b['dia'] == dia and h_ini < b['fin']
+                                and h_fin > b['inicio']):
+                            errors.append(
+                                f'{DIAS_SEMANA[dia]}: los bloques nuevos se solapan.')
+                            break
+
+                    nuevos.append({
+                        'dia': dia, 'numero': numero_i,
+                        'inicio': h_ini, 'fin': h_fin,
+                    })
 
         if errors:
             return render_template(
                 'schedule/plantilla_detalle.html',
                 **_detalle_ctx(plantilla, edit_bloque=bloque, form=request.form,
-                               errors=errors, dia=dia),
+                               errors=errors,
+                               dia=dias[0] if dias else 1),
             )
 
-        if bloque is None:
-            bloque = Bloque(plantilla_id=plantilla.id)
-            db.session.add(bloque)
-
-        bloque.dia_semana = dia
-        bloque.numero = numero
-        bloque.hora_inicio = inicio
-        bloque.hora_fin = fin
-        bloque.tipo = tipo
+        if es_edicion:
+            bloque.dia_semana = nuevos[0]['dia']
+            bloque.numero = nuevos[0]['numero']
+            bloque.hora_inicio = nuevos[0]['inicio']
+            bloque.hora_fin = nuevos[0]['fin']
+            bloque.tipo = tipo
+        else:
+            for datos in nuevos:
+                db.session.add(Bloque(
+                    plantilla_id=plantilla.id,
+                    dia_semana=datos['dia'],
+                    numero=datos['numero'],
+                    hora_inicio=datos['inicio'],
+                    hora_fin=datos['fin'],
+                    tipo=tipo,
+                ))
 
         try:
             db.session.commit()
-            flash('Bloque guardado correctamente.', 'success')
+            flash('Bloque(s) guardado(s) correctamente.', 'success')
         except IntegrityError:
             db.session.rollback()
-            flash('No se pudo guardar el bloque. Revisá el número y el horario.', 'error')
+            flash('No se pudo guardar. Revisá el número y el horario.', 'error')
 
-        return redirect(url_for('plantilla_detalle', plantilla_id=plantilla.id, dia=dia))
+        return redirect(url_for('plantilla_detalle', plantilla_id=plantilla.id,
+                                dia=nuevos[0]['dia']))
 
     @app.route('/plantillas/<int:plantilla_id>/bloques/<int:bloque_id>/eliminar',
                methods=['POST'])
