@@ -97,7 +97,12 @@
           · {{ p.bloques|selectattr('tipo', 'equalto', 'receso')|list|length }} receso(s)
           {% endif %}
         </td>
-        <td class="c-state">{{ p.secciones|length }}</td>
+        <td class="c-state">
+          {% if p.secciones %}
+          <a class="cell-link" href="{{ url_for('secciones', plantilla_id=p.id) }}"
+             title="Ver secciones con esta estructura">{{ p.secciones|length }}</a>
+          {% else %}0{% endif %}
+        </td>
         <td>
           <div class="actions-cell">
             <a href="{{ url_for('plantilla_detalle', plantilla_id=p.id) }}" class="btn btn-ghost btn-sm">Bloques</a>
