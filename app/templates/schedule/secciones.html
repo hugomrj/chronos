@@ -173,11 +173,9 @@
         <th class="c-state">Especialidad</th>
         <th class="c-state">Sección</th>
         <th class="c-state">Estado</th>
-        <th class="c-state">Turno</th>
+        <th class="c-state">Turno / Estructura</th>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<th class="c-state">Aula base</th>{% endif %}
-        <th class="c-state">Estructura</th>
-        <th>Plan de estudios</th>
-        <th class="c-state">Horas</th>
+        <th>Plan / Horas</th>
         <th style="width: 175px; text-align: right;">Acciones</th>
       </tr>
     </thead>
@@ -204,22 +202,24 @@
           {% if planificada %}<span class="status ok">Planificada</span>
           {% else %}<span class="status" style="color:var(--warn)">Sin planificar</span>{% endif %}
         </td>
-        <td class="c-state">{{ s.turno.nombre if s.turno else '—' }}</td>
+        <td class="c-state">
+          <div>{{ s.turno.nombre if s.turno else '—' }}</div>
+          <div class="hint">{{ s.plantilla.nombre if s.plantilla else '—' }}</div>
+        </td>
         {% if not colegio_actual or colegio_actual.usa_aulas %}<td class="c-state">{{ s.aula_base.nombre if s.aula_base else '—' }}</td>{% endif %}
-        <td class="c-state">{{ s.plantilla.nombre if s.plantilla else '—' }}</td>
-        <td class="c-state">{{ s.plan.nombre if s.plan else '—' }}</td>
-        <td>
-          {% if not planificada %}
-            <span class="hint">—</span>
-          {% elif total > disp %}
-            <span class="status" style="color: var(--warn)">{{ total }}/{{ disp }} h</span>
-            <div class="hint" style="color: var(--warn)">Excede {{ total - disp }} h</div>
-          {% elif total < disp %}
-            <span class="status">{{ total }}/{{ disp }} h</span>
-            <div class="hint">Faltan {{ disp - total }} h</div>
-          {% else %}
-            <span class="status ok">{{ total }}/{{ disp }} h</span>
-            <div class="hint">Completo</div>
+        <td class="c-state">
+          <div>{{ s.plan.nombre if s.plan else '—' }}</div>
+          {% if planificada %}
+            {% if total > disp %}
+              <span class="status" style="color: var(--warn)">{{ total }}/{{ disp }} h</span>
+              <div class="hint" style="color: var(--warn)">Excede {{ total - disp }} h</div>
+            {% elif total < disp %}
+              <span class="status">{{ total }}/{{ disp }} h</span>
+              <div class="hint">Faltan {{ disp - total }} h</div>
+            {% else %}
+              <span class="status ok">{{ total }}/{{ disp }} h</span>
+              <div class="hint">Completo</div>
+            {% endif %}
           {% endif %}
         </td>
         <td>
