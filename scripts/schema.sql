@@ -175,7 +175,7 @@ CREATE UNIQUE INDEX uq_seccion_nombre
 CREATE TABLE plan_materia (
   plan_id              int NOT NULL REFERENCES plan_estudio(id) ON DELETE CASCADE,
   materia_id           int NOT NULL REFERENCES materia(id),
-  horas_semanales      int NOT NULL CHECK (horas_semanales > 0),
+  horas_por_curso      jsonb NOT NULL DEFAULT '{}'::jsonb,
   max_bloques_por_dia  int NOT NULL DEFAULT 2 CHECK (max_bloques_por_dia > 0),
   requiere_bloque_doble boolean NOT NULL DEFAULT false,
   PRIMARY KEY (plan_id, materia_id)

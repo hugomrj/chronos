@@ -474,7 +474,7 @@ def crear_planes(grados, materias, areas):
             db.session.add(PlanMateria(
                 plan_id=plan_db.id,
                 materia_id=materia.id,
-                horas_semanales=horas,
+                horas_por_curso={str(g.id): horas for g in plan_db.grados},
                 max_bloques_por_dia=(2 if horas > 5 else 1),
                 requiere_bloque_doble=False,
             ))
@@ -508,10 +508,13 @@ def crear_secciones(anio, grados, turnos, aulas, plantillas):
 
         for gm in PlanMateria.query.filter_by(
                 plan_id=plan.id).all():
+            horas = gm.horas_curso(seccion.grado_id)
+            if horas <= 0:
+                continue
             db.session.add(SeccionMateria(
                 seccion_id=seccion.id,
                 materia_id=gm.materia_id,
-                horas_semanales=gm.horas_semanales,
+                horas_semanales=horas,
                 max_bloques_por_dia=gm.max_bloques_por_dia,
                 requiere_bloque_doble=gm.requiere_bloque_doble,
             ))

@@ -331,7 +331,7 @@ def seed():
                 db.session.add(SeccionMateria(
                     seccion_id=seccion.id,
                     materia_id=gm.materia_id,
-                    horas_semanales=gm.horas_semanales,
+                    horas_semanales=gm.horas_curso(seccion.grado_id),
                     max_bloques_por_dia=gm.max_bloques_por_dia,
                     requiere_bloque_doble=gm.requiere_bloque_doble,
                 ))

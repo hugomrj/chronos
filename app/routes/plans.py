@@ -93,9 +93,9 @@ def register_plan_routes(app):
             totales = {}
             for pm in PlanMateria.query.filter(
                     PlanMateria.materia_id.in_([m.id for m in item.materias])).all():
-                totales[pm.plan_id] = (
-                    totales.get(pm.plan_id, 0) + pm.horas_semanales
-                )
+                for gid, h in (pm.horas_por_curso or {}).items():
+                    clave = (pm.plan_id, gid)
+                    totales[clave] = totales.get(clave, 0) + int(h or 0)
             if any(total > horas_max for total in totales.values()):
                 errors.append(
                     'El máximo no puede ser menor a las horas ya asignadas '

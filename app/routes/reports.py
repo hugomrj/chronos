@@ -186,11 +186,14 @@ def register_report_routes(app):
 
             filas = []
             for gm in items:
+                horas_curso = gm.horas_curso(grado.id)
+                if horas_curso <= 0:
+                    continue
                 area_principal = gm.materia.area
                 filas.append({
                     'gm': gm,
                     'area': area_principal,
-                    'horas': gm.horas_semanales,
+                    'horas': horas_curso,
                     'docentes': [
                         {
                             'sm': sm_map.get((s.id, gm.materia_id)),

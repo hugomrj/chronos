@@ -1,3 +1,6 @@
+from sqlalchemy import text
+from sqlalchemy.dialects.postgresql import JSONB
+
 from app.extensions import db
 from app.models.base import BaseModel
 
@@ -53,7 +56,8 @@ class PlanMateria(db.Model):
                         primary_key=True)
     materia_id = db.Column(db.Integer, db.ForeignKey('materia.id'),
                            primary_key=True)
-    horas_semanales = db.Column(db.Integer, nullable=False)
+    horas_por_curso = db.Column(JSONB, nullable=False, default=dict,
+                                server_default=text("'{}'::jsonb"))
     max_bloques_por_dia = db.Column(db.Integer, nullable=False, default=2,
                                     server_default='2')
     requiere_bloque_doble = db.Column(db.Boolean, nullable=False, default=False,
@@ -61,6 +65,9 @@ class PlanMateria(db.Model):
 
     plan = db.relationship('PlanEstudio', backref='materias_plan')
     materia = db.relationship('Materia', backref='plan_materias')
+
+    def horas_curso(self, grado_id):
+        return int(self.horas_por_curso.get(str(grado_id), 0) or 0)
 
 class SeccionMateria(BaseModel):
     __tablename__ = 'seccion_materia'

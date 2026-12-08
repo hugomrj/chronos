@@ -157,7 +157,8 @@ def register_horarios_routes(app):
                 pm = plan.get(sm.materia_id)
                 if pm is None:
                     continue
-                if (pm.horas_semanales != sm.horas_semanales
+                if ((pm.horas_curso(seccion.grado_id) != sm.horas_semanales
+                     and pm.horas_curso(seccion.grado_id) > 0)
                         or pm.max_bloques_por_dia != sm.max_bloques_por_dia
                         or pm.requiere_bloque_doble != sm.requiere_bloque_doble):
                     avisos_sync.append(
@@ -165,7 +166,7 @@ def register_horarios_routes(app):
                         f'{sm.materia.nombre} no coincide con el plan '
                         f'(sección: {sm.horas_semanales} h, máx. '
                         f'{sm.max_bloques_por_dia}/día; plan: '
-                        f'{pm.horas_semanales} h, máx. '
+                        f'{pm.horas_curso(seccion.grado_id)} h, máx. '
                         f'{pm.max_bloques_por_dia}/día). Sincronizá la sección.')
                     break
 

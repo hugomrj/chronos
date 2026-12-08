@@ -15,14 +15,20 @@
       {% if plan.especialidad %} · {{ plan.especialidad.nombre }}{% endif %}
       · {{ grados|length }} curso(s)
       · {{ items|length }} materia(s)
-      · {{ items|sum(attribute='horas_semanales') }} horas semanales
+      · {{ total_horas }} horas semanales
     </p>
   </div>
   {% if not (request.args.get('nuevo') or edit or form) %}
-  <a href="{{ url_for('plan_materias', plan_id=plan.id, nuevo=1) }}" class="btn btn-primary">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    Agregar materia
-  </a>
+  <div class="actions-cell">
+    <form method="post" action="{{ url_for('plan_materias_obtener', plan_id=plan.id) }}">
+      <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+      <button class="btn btn-ghost" type="submit">Obtener materias</button>
+    </form>
+    <a href="{{ url_for('plan_materias', plan_id=plan.id, nuevo=1) }}" class="btn btn-primary">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Agregar materia
+    </a>
+  </div>
   {% endif %}
 </div>
 
@@ -61,20 +67,31 @@
         {% endif %}
       </div>
       <div class="field fw-1">
-        <label for="horas_semanales">Horas semanales</label>
-        <input class="input" id="horas_semanales" name="horas_semanales" type="number" min="1"
-               value="{{ form.get('horas_semanales') or (edit.horas_semanales if edit else '') }}"
-               placeholder="Horas" required>
-      </div>
-      <div class="field fw-1">
         <label for="max_bloques_por_dia">Máx. bloques por día</label>
         <input class="input" id="max_bloques_por_dia" name="max_bloques_por_dia" type="number" min="1"
                value="{{ form.get('max_bloques_por_dia') or (edit.max_bloques_por_dia if edit else 2) }}" required>
       </div>
       <div class="field fw-full">
+        <label>Horas por curso</label>
+        <div class="horas-cursos">
+          <div class="horas-cursos-head">
+            <span>Curso</span><span>Horas semanales</span>
+          </div>
+          {% for g in grados %}
+          <div class="horas-curso-row">
+            <label for="horas_{{ g.id }}">{{ g.nombre }}</label>
+            <input class="input" id="horas_{{ g.id }}" name="horas_{{ g.id }}"
+                   type="number" min="0"
+                   value="{{ form.get('horas_' ~ g.id) if form else (edit.horas_por_curso.get(g.id|string, 0) if edit else 0) }}">
+          </div>
+          {% endfor %}
+        </div>
+        <div class="hint">0 = no se dicta en ese curso.</div>
+      </div>
+      <div class="field fw-full">
         <label class="switch-row">
           <input type="checkbox" class="switch" name="requiere_bloque_doble" {{ 'checked' if v_doble }}>
-          <span class="switch-state"></span>
+          <span>Requiere bloque doble</span>
         </label>
         <div class="hint">Activalo si la materia necesita bloques consecutivos (por ejemplo, talleres o laboratorios).</div>
       </div>
@@ -100,7 +117,7 @@
       <tr>
         <th>Materia</th>
         <th>Áreas</th>
-        <th class="c-state">Horas / semana</th>
+        <th class="c-state">Horas</th>
         <th class="c-state">Máx. / día</th>
         <th class="c-state">Bloque doble</th>
         <th style="width: 110px; text-align: right;">Acciones</th>
@@ -117,7 +134,7 @@
             <span class="hint">—</span>
           {% endif %}
         </td>
-        <td class="c-state">{{ gm.horas_semanales }}</td>
+        <td class="c-state">{{ gm.horas_por_curso.values()|sum }}</td>
         <td class="c-state">{{ gm.max_bloques_por_dia }}</td>
         <td class="c-state">
           {% if gm.requiere_bloque_doble %}

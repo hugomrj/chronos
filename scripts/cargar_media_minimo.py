@@ -213,7 +213,8 @@ def crear_plan(colegio, nivel, grado, materias):
     for materia, _area, horas in materias:
         db.session.add(PlanMateria(
             plan_id=plan.id, materia_id=materia.id,
-            horas_semanales=horas, max_bloques_por_dia=2,
+            horas_por_curso={str(g.id): horas for g in plan.grados},
+            max_bloques_por_dia=2,
             requiere_bloque_doble=True,
         ))
     db.session.flush()
@@ -245,16 +246,19 @@ def crear_secciones(colegio, anio, grado, plan, turno, plantilla):
         }
         actuales = {sm.materia_id: sm for sm in seccion.materias}
         for materia_id, pm in deseadas.items():
+            horas = pm.horas_curso(seccion.grado_id)
+            if horas <= 0:
+                continue
             sm = actuales.get(materia_id)
             if sm is None:
                 db.session.add(SeccionMateria(
                     seccion_id=seccion.id, materia_id=materia_id,
-                    horas_semanales=pm.horas_semanales,
+                    horas_semanales=horas,
                     max_bloques_por_dia=pm.max_bloques_por_dia,
                     requiere_bloque_doble=pm.requiere_bloque_doble,
                 ))
             else:
-                sm.horas_semanales = pm.horas_semanales
+                sm.horas_semanales = horas
                 sm.max_bloques_por_dia = pm.max_bloques_por_dia
                 sm.requiere_bloque_doble = pm.requiere_bloque_doble
 

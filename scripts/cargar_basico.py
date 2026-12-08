@@ -375,7 +375,8 @@ def crear_planes(colegio, niveles, materias):
                     plan_id=plan.id, materia_id=materia.id).first():
                 db.session.add(PlanMateria(
                     plan_id=plan.id,
-                    materia_id=materia.id, horas_semanales=horas,
+                    materia_id=materia.id,
+                    horas_por_curso={str(g.id): horas for g in plan.grados},
                     max_bloques_por_dia=2, requiere_bloque_doble=False,
                 ))
                 print(f"    · {materia_nombre} {horas} h")
