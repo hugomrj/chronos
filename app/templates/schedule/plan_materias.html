@@ -1,6 +1,20 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import form_errors, icon_editar, icon_eliminar, empty_state %}
-{% block title %}Materias del plan · {{ plan.nombre }}{% endblock %}
+{% block title %}Materias del plan · {{ plan.nombre }}<script>
+(function () {
+  const input = document.getElementById('buscarMateria');
+  if (!input) return;
+  const filas = Array.from(document.querySelectorAll('.materia-row'));
+
+  input.addEventListener('input', function () {
+    const q = input.value.trim().toLowerCase();
+    filas.forEach(fila => {
+      fila.hidden = q && !fila.dataset.search.includes(q);
+    });
+  });
+})();
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -111,21 +125,28 @@
     <span class="hint">El plan base se copia al crear cada sección</span>
   </div>
 
+  <div class="bulk-plan">
+    <b>Filtros</b>
+    <input class="input" id="buscarMateria" type="search"
+           placeholder="Buscar materia o área…" autocomplete="off"
+           style="max-width: 20rem;">
+  </div>
+
   {% if items %}
   <table>
     <thead>
       <tr>
         <th>Materia</th>
         <th>Áreas</th>
-        <th class="c-state">Horas</th>
-        <th class="c-state">Máx. / día</th>
-        <th class="c-state">Bloque doble</th>
+        <th class="c-state">Cursos / horas</th>
+        <th class="c-state">Total / máx. / doble</th>
         <th style="width: 110px; text-align: right;">Acciones</th>
       </tr>
     </thead>
     <tbody>
       {% for gm in items %}
-      <tr>
+      <tr class="materia-row"
+          data-search="{{ gm.materia.nombre|lower }} {{ (gm.materia.area.nombre if gm.materia.area else '')|lower }}">
         <td><b>{{ gm.materia.nombre }}</b></td>
         <td>
           {% if gm.materia.area %}
@@ -134,14 +155,19 @@
             <span class="hint">—</span>
           {% endif %}
         </td>
-        <td class="c-state">{{ gm.horas_por_curso.values()|sum }}</td>
-        <td class="c-state">{{ gm.max_bloques_por_dia }}</td>
         <td class="c-state">
-          {% if gm.requiere_bloque_doble %}
-            <span class="status">Sí</span>
-          {% else %}
-            <span class="status off">No</span>
-          {% endif %}
+          <div class="horas-cell">
+            {% for g in grados %}
+            <span><small>{{ g.nombre }}</small><b>{{ gm.horas_curso(g.id) }}</b></span>
+            {% endfor %}
+          </div>
+        </td>
+        <td class="c-state">
+          <div><b>{{ gm.horas_por_curso.values()|sum }} h</b></div>
+          <div class="hint">
+            Máx. {{ gm.max_bloques_por_dia }}/día ·
+            Doble: {{ 'Sí' if gm.requiere_bloque_doble else 'No' }}
+          </div>
         </td>
         <td>
           <div class="actions-cell">
@@ -161,4 +187,18 @@
   {% endif %}
 </section>
 {% endif %}
+<script>
+(function () {
+  const input = document.getElementById('buscarMateria');
+  if (!input) return;
+  const filas = Array.from(document.querySelectorAll('.materia-row'));
+
+  input.addEventListener('input', function () {
+    const q = input.value.trim().toLowerCase();
+    filas.forEach(fila => {
+      fila.hidden = q && !fila.dataset.search.includes(q);
+    });
+  });
+})();
+</script>
 {% endblock %}

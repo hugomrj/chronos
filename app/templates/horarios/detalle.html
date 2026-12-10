@@ -84,6 +84,19 @@
 </div>
 {% endif %}
 
+{% if version.advertencias %}
+<div class="plan-warning">
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
+  <div>
+    <b>El horario se generó con advertencias.</b>
+    <div class="hint" style="margin-top:.35rem">Estas materias o bloques no pudieron asignarse:</div>
+    <ul style="margin:.4rem 0 0 1rem; padding:0;">
+      {% for a in version.advertencias %}<li>{{ a }}</li>{% endfor %}
+    </ul>
+  </div>
+</div>
+{% endif %}
+
 {% if not completa %}
 <div class="plan-warning">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>

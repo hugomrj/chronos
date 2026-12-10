@@ -55,33 +55,13 @@
         <select class="input vanilla-select" id="grado_id" name="grado_id" required>
           <option value="">Seleccioná un grado o curso</option>
           {% for g in grados %}
-          <option value="{{ g.id }}" data-nivel="{{ g.nivel_id }}" data-especialidad="{{ g.especialidad_id or '' }}" {{ 'selected' if (v_grado|string) == (g.id|string) }}>{{ g.nivel.nombre }} · {{ g.nombre }}</option>
+          <option value="{{ g.id }}" data-nivel="{{ g.nivel_id }}" data-especialidad="{{ g.especialidad_id or '' }}" {{ 'selected' if (v_grado|string) == (g.id|string) }}>{{ g.nivel.nombre }} · {{ g.nombre }}{% if g.especialidad %} · {{ g.especialidad.nombre }}{% endif %}</option>
           {% endfor %}
         </select>
       </div>
       <div class="field fw-1">
-        <label for="plan_id">Plan de estudios <span class="opt">(opcional)</span></label>
-        <select class="input vanilla-select" id="plan_id" name="plan_id">
-          <option value="">Seleccioná un plan</option>
-          {% for p in planes %}
-          <option value="{{ p.id }}" data-nivel="{{ p.nivel_id }}" data-especialidad="{{ p.especialidad_id or '' }}" {{ 'selected' if (v_plan|string) == (p.id|string) }}>
-            {{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad.nombre }}{% endif %}
-          </option>
-          {% endfor %}
-        </select>
-        <div class="hint">
-          Define las materias y horas de la unidad académica. La especialidad se toma del plan.
-        </div>
-        {% if not planes %}
-        <div class="hint" style="color: var(--warn);">
-          Todavía no hay planes con cursos asignados.
-          <a href="{{ url_for('planes') }}" style="color: var(--acc-txt); font-weight: 600;">Crear un plan</a>
-        </div>
-        {% endif %}
-      </div>
-      <div class="field fw-1">
-        <label for="turno_id">Turno <span class="opt">(opcional)</span></label>
-        <select class="input vanilla-select" id="turno_id" name="turno_id">
+        <label for="turno_id">Turno</label>
+        <select class="input vanilla-select" id="turno_id" name="turno_id" required>
           <option value="">Seleccioná un turno</option>
           {% for t in turnos %}
           <option value="{{ t.id }}" {{ 'selected' if (v_turno|string) == (t.id|string) }}>{{ t.nombre }}</option>
@@ -89,7 +69,7 @@
         </select>
       </div>
       <div class="field fw-1">
-        <label for="nombre">Seccion<span class="opt">(opcional)</span></label>
+        <label for="nombre">Sección <span class="opt">(opcional)</span></label>
         <input class="input" id="nombre" name="nombre" type="text"
                list="listaSecciones"
                value="{{ form.get('nombre') if form else (edit.nombre or '' if edit else '') }}"
@@ -109,8 +89,28 @@
       </div>
       {% endif %}
       <div class="field fw-2">
-        <label for="plantilla_id">Estructura de horario <span class="opt">(opcional)</span></label>
-        <select class="input vanilla-select" id="plantilla_id" name="plantilla_id">
+        <label for="plan_id">Plan de estudios</label>
+        <select class="input vanilla-select" id="plan_id" name="plan_id" required>
+          <option value="">Seleccioná un plan</option>
+          {% for p in planes %}
+          <option value="{{ p.id }}" data-nivel="{{ p.nivel_id }}" data-especialidad="{{ p.especialidad_id or '' }}" {{ 'selected' if (v_plan|string) == (p.id|string) }}>
+            {{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad.nombre }}{% endif %}
+          </option>
+          {% endfor %}
+        </select>
+        <div class="hint">
+          Obligatorio. Define las materias y horas de la unidad académica.
+        </div>
+        {% if not planes %}
+        <div class="hint" style="color: var(--warn);">
+          Todavía no hay planes con cursos asignados.
+          <a href="{{ url_for('planes') }}" style="color: var(--acc-txt); font-weight: 600;">Crear un plan</a>
+        </div>
+        {% endif %}
+      </div>
+      <div class="field fw-2">
+        <label for="plantilla_id">Estructura de horario</label>
+        <select class="input vanilla-select" id="plantilla_id" name="plantilla_id" required>
           <option value="">Seleccioná una estructura</option>
           {% for p in plantillas %}
           <option value="{{ p.id }}" {{ 'selected' if (v_plantilla|string) == (p.id|string) }}>
@@ -130,22 +130,6 @@
 {% endif %}
 
 {% if not (edit or form or request.args.get('nuevo')) %}
-<div class="page-actions">
-  <a href="{{ url_for('secciones', nuevo=1) }}" class="btn btn-primary">
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
-    Agregar unidad académica
-  </a>
-</div>
-
-<section class="panel glass">
-  <div class="panel-head">
-    <div class="panel-head-main">
-      <h2>Unidades académicas {{ anio.nombre if anio else '' }}</h2>
-      <span class="hint">{{ items|length }} unidad(es) académica(s)</span>
-    </div>
-  </div>
-
-  {% if items %}
   <form method="get" action="{{ url_for('secciones') }}" class="bulk-plan">
     <b>Filtros</b>
     <select class="input vanilla-select" name="grado_id" onchange="this.form.submit()">
@@ -162,11 +146,24 @@
       <option value="{{ nombre }}" {{ 'selected' if seccion_filtro == nombre }}>{{ nombre }}</option>
       {% endfor %}
     </select>
+    <a href="{{ url_for('secciones', nuevo=1) }}" class="btn btn-primary"
+       style="margin-left:auto;">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+      Agregar unidad académica
+    </a>
   </form>
-  {% endif %}
+
+<section class="panel glass">
+  <div class="panel-head">
+    <div class="panel-head-main">
+      <h2>Unidades académicas {{ anio.nombre if anio else '' }}</h2>
+      <span class="hint">{{ items|length }} unidad(es) académica(s)</span>
+    </div>
+  </div>
+
 
   {% if items %}
-  <table>
+  <table class="units-table">
     <thead>
       <tr>
         <th style="width: 18%;">Unidad académica</th>

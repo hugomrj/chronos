@@ -198,6 +198,7 @@ def register_horarios_routes(app):
             notas=(f"Generado automáticamente en {stats.get('segundos', '?')} s · "
                    f"{stats.get('celdas', 0)} celdas · "
                    f"{stats.get('profesores', 0)} profesores"),
+            advertencias=list(resultado.advertencias),
         )
         db.session.add(version)
         db.session.flush()
@@ -223,9 +224,6 @@ def register_horarios_routes(app):
 
         flash(f'Horario generado y guardado como borrador: {len(resultado.asignaciones)} bloques.',
               'success')
-        for advertencia in resultado.advertencias:
-            flash(advertencia, 'warning')
-
         return redirect(url_for('horario_detalle', version_id=version.id))
 
     # ------------------------------------------------------------------

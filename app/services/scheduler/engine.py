@@ -338,20 +338,16 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                     f'plan del curso) o ampliá la disponibilidad.'
                 )
         if item.sm.requiere_bloque_doble:
-            if item.horas % 2 != 0:
-                detalle.append(
-                    f'{item.sm.materia.nombre} requiere bloque doble pero tiene '
-                    f'{item.horas} horas (debe ser par).'
-                )
             pares = [
                 (b1, b2) for b1, b2 in pares_consecutivos(item.bloques)
                 if profesor_disponible(item.profesor, b1)
                 and profesor_disponible(item.profesor, b2)
             ]
-            if not pares:
+            if len(pares) < item.horas // 2:
                 detalle.append(
-                    f'{item.sm.materia.nombre} requiere bloque doble pero la plantilla '
-                    f'no tiene pares consecutivos disponibles.'
+                    f'{item.sm.materia.nombre} requiere {item.horas // 2} '
+                    f'bloque(s) doble(s) y solo hay {len(pares)} par(es) '
+                    f'consecutivo(s) disponible(s).'
                 )
             if item.sm.max_bloques_por_dia < 2:
                 detalle.append(
@@ -408,13 +404,26 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                 lpSum(q.values()) == sm.horas_semanales // 2,
                 name=f"horas_dobles_{sm.id}",
             )
+            sobrante = sm.horas_semanales % 2
+            r = {}
+            if sobrante:
+                for b in item.bloques:
+                    r[b.id] = prob.add_variable(
+                        f"r_{sm.id}_{b.id}", cat='Binary')
+                prob.addConstraint(
+                    lpSum(r.values()) == 1,
+                    name=f"sobrante_{sm.id}",
+                )
             for b in item.bloques:
                 involucradas = [
                     var for (id1, id2), var in q.items()
                     if b.id in (id1, id2)
                 ]
+                terminos = lpSum(involucradas) if involucradas else 0
+                if sobrante:
+                    terminos = terminos + r[b.id]
                 prob.addConstraint(
-                    x[(sm.id, b.id)] == lpSum(involucradas) if involucradas else x[(sm.id, b.id)] == 0,
+                    x[(sm.id, b.id)] == terminos,
                     name=f"doble_{sm.id}_{b.id}",
                 )
         else:

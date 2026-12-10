@@ -1,6 +1,19 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import page_head, form_errors, icon_editar, icon_eliminar, empty_state %}
-{% block title %}Áreas de conocimiento{% endblock %}
+{% block title %}Áreas de conocimiento<script>
+(function () {
+  const input = document.getElementById('buscarArea');
+  if (!input) return;
+  const filas = Array.from(document.querySelectorAll('.area-row'));
+  input.addEventListener('input', function () {
+    const q = input.value.trim().toLowerCase();
+    filas.forEach(fila => {
+      fila.hidden = q && !fila.dataset.search.includes(q);
+    });
+  });
+})();
+</script>
+{% endblock %}
 
 {% block content %}
 {{ page_head('Áreas de conocimiento', 'Agrupan materias por campo del saber. Una materia puede pertenecer a más de un área.') }}
@@ -48,7 +61,12 @@
 {% endif %}
 
 {% if not (edit or form or request.args.get('nuevo')) %}
-<div class="page-actions">
+<div class="filtro-barra">
+  <div class="filtro-campo">
+    <svg viewBox="0 0 24 24" fill="none" stroke="var(--text-2)" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    <input type="search" id="buscarArea" placeholder="Buscar área…"
+           autocomplete="off" spellcheck="false">
+  </div>
   <a href="{{ url_for('areas', nuevo=1) }}" class="btn btn-primary">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     Nueva área
@@ -73,7 +91,7 @@
     </thead>
     <tbody>
       {% for a in items %}
-      <tr>
+      <tr class="area-row" data-search="{{ a.nombre|lower }}">
         <td><b>{{ a.nombre }}</b></td>
         <td class="c-state">{{ a.horas_max_semana if a.horas_max_semana is not none else '—' }}</td>
         <td class="c-state">
@@ -102,4 +120,17 @@
   {% endif %}
 </section>
 {% endif %}
+<script>
+(function () {
+  const input = document.getElementById('buscarArea');
+  if (!input) return;
+  const filas = Array.from(document.querySelectorAll('.area-row'));
+  input.addEventListener('input', function () {
+    const q = input.value.trim().toLowerCase();
+    filas.forEach(fila => {
+      fila.hidden = q && !fila.dataset.search.includes(q);
+    });
+  });
+})();
+</script>
 {% endblock %}

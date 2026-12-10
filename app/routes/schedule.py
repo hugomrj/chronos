@@ -824,25 +824,32 @@ def register_schedule_routes(app):
         errors = []
         if not grado:
             errors.append('Seleccioná un grado o curso válido.')
-        if plan or turno or plantilla:
-            if not plan:
-                errors.append('Seleccioná un plan válido.')
-            elif grado and plan.nivel_id != grado.nivel_id:
-                errors.append('El plan pertenece a otro nivel.')
-            elif (grado and plan.especialidad_id and grado.especialidad_id
-                  and plan.especialidad_id != grado.especialidad_id):
-                errors.append(
-                    'El plan no corresponde a la especialidad del curso.')
-            if not turno:
-                errors.append('Seleccioná un turno válido.')
-            if not plantilla:
-                errors.append('Seleccioná una plantilla de horario.')
-            elif turno and plantilla.turno_id != turno.id:
-                errors.append('La plantilla debe pertenecer al turno elegido.')
-        elif item:
+        if not plan and item:
             plan = item.plan
-            turno = item.turno
-            plantilla = item.plantilla
+        if not plan:
+            errors.append(
+                'Seleccioná un plan de estudios. El plan define las materias y '
+                'horas de la unidad académica.')
+        elif grado and plan.nivel_id != grado.nivel_id:
+            errors.append('El plan pertenece a otro nivel.')
+        elif (grado and plan.especialidad_id and grado.especialidad_id
+              and plan.especialidad_id != grado.especialidad_id):
+            errors.append(
+                'El plan no corresponde a la especialidad del curso.')
+        elif grado:
+            filas_plan = PlanMateria.query.filter_by(plan_id=plan.id).all()
+            if not any(pm.horas_curso(grado.id) > 0 for pm in filas_plan):
+                errors.append(
+                    f'El plan {plan.nombre} no tiene materias con horas para '
+                    f'{grado.nombre}. Cargalas en Planes de estudio antes de '
+                    f'guardar la unidad.')
+
+        if not turno:
+            errors.append('Seleccioná un turno.')
+        if not plantilla:
+            errors.append('Seleccioná una estructura de horario.')
+        elif turno and plantilla.turno_id != turno.id:
+            errors.append('La estructura debe pertenecer al turno elegido.')
         if (item and item.plan_id and plan and item.plan_id != plan.id
                 and HorarioCelda.query.filter_by(seccion_id=item.id).first()):
             errors.append(

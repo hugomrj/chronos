@@ -36,11 +36,25 @@ def register_plan_routes(app):
             edit=edit, form=form or {}, errors=errors or [],
         )
 
-    def _planes_ctx(colegio, edit=None, form=None, errors=None):
+    def _planes_ctx(colegio, edit=None, form=None, errors=None,
+                    nivel_filtro=None, especialidad_filtro=None,
+                    estado_filtro=None):
+        consulta = PlanEstudio.query.filter_by(colegio_id=colegio.id)
+        if nivel_filtro:
+            consulta = consulta.filter(PlanEstudio.nivel_id == nivel_filtro)
+        if especialidad_filtro:
+            consulta = consulta.filter(
+                PlanEstudio.especialidad_id == especialidad_filtro)
+        if estado_filtro == 'activo':
+            consulta = consulta.filter(PlanEstudio.activo.is_(True))
+        elif estado_filtro == 'inactivo':
+            consulta = consulta.filter(PlanEstudio.activo.is_(False))
         return dict(
             crumb='Planes de estudio',
-            items=PlanEstudio.query.filter_by(colegio_id=colegio.id)
-                                   .order_by(PlanEstudio.nombre).all(),
+            items=consulta.order_by(PlanEstudio.nombre).all(),
+            nivel_filtro=nivel_filtro,
+            especialidad_filtro=especialidad_filtro,
+            estado_filtro=estado_filtro,
             niveles=Nivel.query.filter_by(colegio_id=colegio.id)
                                .order_by(Nivel.nombre).all(),
             especialidades=Especialidad.query.filter_by(
@@ -246,8 +260,13 @@ def register_plan_routes(app):
         edit_id = request.args.get('editar', type=int)
         return render_template(
             'academic/planes.html',
-            **_planes_ctx(colegio, edit=db.session.get(PlanEstudio, edit_id)
-                         if edit_id else None),
+            **_planes_ctx(
+                colegio,
+                edit=db.session.get(PlanEstudio, edit_id) if edit_id else None,
+                nivel_filtro=request.args.get('nivel_id', type=int),
+                especialidad_filtro=request.args.get('especialidad_id', type=int),
+                estado_filtro=request.args.get('estado'),
+            ),
         )
 
     @app.route('/planes/guardar', methods=['POST'])

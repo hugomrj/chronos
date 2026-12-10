@@ -193,12 +193,31 @@
 {% endif %}
 
 {% if not (edit or form or request.args.get('nuevo')) %}
-<div class="page-actions">
-  <a href="{{ url_for('planes', nuevo=1) }}" class="btn btn-primary">
+<form method="get" action="{{ url_for('planes') }}" class="bulk-plan">
+  <b>Filtros</b>
+  <select class="input vanilla-select" name="nivel_id" onchange="this.form.submit()">
+    <option value="">Todos los niveles</option>
+    {% for n in niveles %}
+    <option value="{{ n.id }}" {{ 'selected' if nivel_filtro == n.id }}>{{ n.nombre }}</option>
+    {% endfor %}
+  </select>
+  <select class="input vanilla-select" name="especialidad_id" onchange="this.form.submit()">
+    <option value="">Todas las especialidades</option>
+    {% for e in especialidades %}
+    <option value="{{ e.id }}" {{ 'selected' if especialidad_filtro == e.id }}>{{ e.nombre }}</option>
+    {% endfor %}
+  </select>
+  <select class="input vanilla-select" name="estado" onchange="this.form.submit()">
+    <option value="">Todos los estados</option>
+    <option value="activo" {{ 'selected' if estado_filtro == 'activo' }}>Activos</option>
+    <option value="inactivo" {{ 'selected' if estado_filtro == 'inactivo' }}>Inactivos</option>
+  </select>
+  <a href="{{ url_for('planes', nuevo=1) }}" class="btn btn-primary"
+     style="margin-left:auto;">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
     Nuevo plan
   </a>
-</div>
+</form>
 
 <section class="panel glass">
   <div class="panel-head">

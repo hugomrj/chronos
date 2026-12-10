@@ -38,9 +38,26 @@
 <div class="plan-warning">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></svg>
   <div>
-    <b>El plan excede la plantilla.</b>
-    Suma {{ total_horas }} horas y solo hay {{ disponible }} bloques de clase por semana.
-    Ajustá las horas o ampliá la plantilla antes de generar el horario.
+    <b>El plan excede la plantilla por {{ total_horas - disponible }} h.</b>
+    Suma {{ total_horas }} h y la estructura solo tiene {{ disponible }} bloques de clase por semana.
+    <div class="hint" style="margin-top:.35rem">
+      Para generar el horario tenés que:
+      bajar {{ total_horas - disponible }} h del plan,
+      o usar una estructura de al menos {{ total_horas }} bloques.
+    </div>
+    {% set pesadas = items|sort(attribute='horas_semanales', reverse=true) %}
+    {% if pesadas %}
+    <div class="hint" style="margin-top:.35rem">
+      Mayor carga:
+      {% for sm in pesadas[:5] %}
+        {{ sm.materia.nombre }} ({{ sm.horas_semanales }} h){% if not loop.last %} · {% endif %}
+      {% endfor %}
+    </div>
+    {% endif %}
+    {% if seccion.plan %}
+    <a href="{{ url_for('plan_materias', plan_id=seccion.plan.id) }}"
+       class="gen-error-help">Editar materias del plan</a>
+    {% endif %}
   </div>
 </div>
 {% elif total_horas < disponible %}
@@ -53,7 +70,7 @@
   </div>
 </div>
 {% else %}
-<div class="plan-warning" style="border-color: color-mix(in srgb, var(--ok) 45%, transparent); background: color-mix(in srgb, var(--ok) 10%, var(--panel));">
+<div class="plan-warning plan-success">
   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
   <div>
     <b>La estructura está completa.</b>

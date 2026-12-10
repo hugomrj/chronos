@@ -1890,9 +1890,9 @@ a:hover { color: var(--acc-txt); }
   align-items: center;
   flex-wrap: wrap;
   gap: 0.5rem;
-  padding: 0.75rem 1rem;
-  border-bottom: 1px solid var(--brd);
-  background: color-mix(in srgb, var(--acc) 5%, transparent);
+  padding: 0.75rem 0;
+  border-bottom: 0;
+  background: transparent;
 }
 .bulk-plan b { font-size: 0.8rem; color: var(--text-2); }
 .bulk-plan .input { width: auto; min-width: 14rem; }
@@ -2006,3 +2006,63 @@ a.btn, a.btn:hover, a.btn:focus, a.btn:active {
   border-radius: 0.5rem;
   background: color-mix(in srgb, var(--acc) 10%, transparent);
 }
+
+
+/* Buscador de materias del plan */
+.plan-search { width: 16rem; max-width: 100%; margin-left: auto; }
+@media (max-width: 640px) {
+  .plan-search { width: 100%; margin-left: 0; }
+}
+
+
+/* Selects dentro de la barra de filtros estándar */
+.filtro-barra .vanilla-select-wrapper {
+  flex: 0 1 16rem;
+  min-width: 13rem;
+}
+
+
+/* Horas por curso en una celda compacta */
+.horas-cell {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(3.2rem, 1fr));
+  gap: 0.25rem 0.5rem;
+  min-width: 9rem;
+}
+.horas-cell span {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.horas-cell small { color: var(--text-2); font-size: 0.7rem; }
+.horas-cell b { font-size: 0.8rem; }
+
+
+/* Aviso de plan completo */
+.plan-success {
+  color: var(--ok);
+  background: color-mix(in srgb, var(--ok) 10%, var(--panel));
+  border-color: color-mix(in srgb, var(--ok) 45%, transparent);
+}
+.plan-success b { color: var(--ok); }
+
+
+/* Tabla de unidades académicas: que no se salga del panel */
+.units-table {
+  table-layout: fixed;
+  width: 100%;
+}
+.units-table th,
+.units-table td {
+  overflow-wrap: anywhere;
+}
+.units-table th:nth-child(1) { width: 15%; }
+.units-table th:nth-child(2) { width: 9%; }
+.units-table th:nth-child(3) { width: 6%; }
+.units-table th:nth-child(4) { width: 13%; }
+.units-table th:nth-child(5) { width: 19%; }
+.units-table th:nth-child(6) { width: 18%; }
+.units-table .status { white-space: nowrap; }
+.units-table th:last-child { width: 150px; }
+.units-table .actions-cell { flex-wrap: nowrap; justify-content: flex-end; }

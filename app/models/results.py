@@ -1,5 +1,5 @@
-from sqlalchemy import Computed
-from sqlalchemy.dialects.postgresql import INT4RANGE
+from sqlalchemy import Computed, text
+from sqlalchemy.dialects.postgresql import INT4RANGE, JSONB
 
 from app.extensions import db
 from app.models.base import BaseModel
@@ -18,6 +18,8 @@ class HorarioVersion(BaseModel):
     estado = db.Column(db.Text, nullable=False, default='borrador',
                        server_default='borrador')
     notas = db.Column(db.Text)
+    advertencias = db.Column(JSONB, nullable=False, default=list,
+                             server_default=text("'[]'::jsonb"))
     creado_en = db.Column(db.DateTime(timezone=True), nullable=False,
                           server_default=db.func.now())
 
