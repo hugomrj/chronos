@@ -1,0 +1,60 @@
+{% extends 'layout/base.html' %}
+{% block title %}No se pudo generar el horario{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ volver_url }}" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      Volver
+    </a>
+    <h1>No se pudo generar el horario</h1>
+    <p>{{ resultado.mensaje }}</p>
+    {% if turno %}<p class="hint">{{ turno.nombre }}{% if version %} · {{ version.nombre }}{% endif %}</p>{% endif %}
+    {% if secciones %}
+    <p class="hint">
+      Cursos incluidos:
+      {% for s in secciones %}{{ s.grado.nombre }} {{ s.nombre }}{% if not loop.last %} · {% endif %}{% endfor %}
+    </p>
+    {% endif %}
+  </div>
+</div>
+
+<section class="panel glass">
+  <div class="panel-head">
+    <h2>Qué impide generarlo</h2>
+    <span class="hint">{{ errores|length }} problema(s)</span>
+  </div>
+
+  {% if errores %}
+  <div class="form-panel">
+    {% for e in errores %}
+    <div class="alert-item">
+      <div class="alert-item-text">{{ e.texto }}</div>
+      <div class="alert-item-actions">
+        {% if e.seccion %}
+        <a class="btn btn-ghost btn-sm"
+           href="{{ url_for('seccion_plan', seccion_id=e.seccion.id) }}">Ver plan</a>
+        {% endif %}
+        {% if e.materia %}
+        <a class="btn btn-ghost btn-sm"
+           href="{{ url_for('materia_profesores', materia_id=e.materia.id) }}">Ver docentes</a>
+        {% endif %}
+        {% if e.profesor %}
+        <a class="btn btn-ghost btn-sm"
+           href="{{ url_for('profesores', editar=e.profesor.id) }}">Editar profesor</a>
+        <a class="btn btn-ghost btn-sm"
+           href="{{ url_for('disponibilidad', profesor_id=e.profesor.id) }}">Disponibilidad</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="form-panel">
+    <p class="hint">El motor no devolvió detalle adicional.</p>
+  </div>
+  {% endif %}
+</section>
+
+{% endblock %}

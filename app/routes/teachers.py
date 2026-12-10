@@ -336,15 +336,27 @@ def register_teachers_routes(app):
             flash('Seleccioná un profesor válido.', 'error')
             return redirect(url_for('disponibilidad'))
 
-        dia = parse_int(request.form.get('dia_semana'))
+        dia_raw = (request.form.get('dia_semana') or '').strip()
+        dias = []
+        if '-' in dia_raw:
+            partes = dia_raw.split('-', 1)
+            if all(p.isdigit() for p in partes):
+                desde_dia, hasta_dia = int(partes[0]), int(partes[1])
+                dias = list(range(desde_dia, hasta_dia + 1))
+        else:
+            dia_unico = parse_int(dia_raw)
+            if dia_unico:
+                dias = [dia_unico]
+        dias = [d for d in dias if d in DIAS_SEMANA]
+
         desde = parse_time(request.form.get('hora_desde'))
         hasta = parse_time(request.form.get('hora_hasta'))
         tipo = request.form.get('tipo') or 'disponible'
         motivo = (request.form.get('motivo') or '').strip() or None
 
         errors = []
-        if dia not in DIAS_SEMANA:
-            errors.append('Seleccioná un día válido.')
+        if not dias:
+            errors.append('Seleccioná un día o un rango válido.')
         if not desde or not hasta:
             errors.append('Completá la hora de inicio y de fin.')
         elif hasta <= desde:
@@ -353,18 +365,19 @@ def register_teachers_routes(app):
             errors.append('El tipo de franja no es válido.')
 
         if not errors:
-            conflicto = ProfesorDisponibilidad.query.filter(
-                ProfesorDisponibilidad.profesor_id == profesor.id,
-                ProfesorDisponibilidad.dia_semana == dia,
-                ProfesorDisponibilidad.hora_desde < hasta,
-                ProfesorDisponibilidad.hora_hasta > desde,
-            ).first()
-            if conflicto:
-                errors.append(
-                    f'La franja se solapa con otra existente '
-                    f'({conflicto.hora_desde.strftime("%H:%M")}–'
-                    f'{conflicto.hora_hasta.strftime("%H:%M")}).'
-                )
+            for dia in dias:
+                conflicto = ProfesorDisponibilidad.query.filter(
+                    ProfesorDisponibilidad.profesor_id == profesor.id,
+                    ProfesorDisponibilidad.dia_semana == dia,
+                    ProfesorDisponibilidad.hora_desde < hasta,
+                    ProfesorDisponibilidad.hora_hasta > desde,
+                ).first()
+                if conflicto:
+                    errors.append(
+                        f'{DIAS_SEMANA[dia]} se solapa con otra franja '
+                        f'({conflicto.hora_desde.strftime("%H:%M")}–'
+                        f'{conflicto.hora_hasta.strftime("%H:%M")}).'
+                    )
 
         if errors:
             return render_template(
@@ -373,17 +386,17 @@ def register_teachers_routes(app):
                                       form=request.form, errors=errors),
             )
 
-        bloque = ProfesorDisponibilidad(
-            profesor_id=profesor.id,
-            dia_semana=dia,
-            hora_desde=desde,
-            hora_hasta=hasta,
-            tipo=tipo,
-            motivo=motivo,
-        )
-        db.session.add(bloque)
+        for dia in dias:
+            db.session.add(ProfesorDisponibilidad(
+                profesor_id=profesor.id,
+                dia_semana=dia,
+                hora_desde=desde,
+                hora_hasta=hasta,
+                tipo=tipo,
+                motivo=motivo,
+            ))
         db.session.commit()
-        flash('Franja de disponibilidad agregada.', 'success')
+        flash(f'{len(dias)} franja(s) de disponibilidad agregada(s).', 'success')
         return redirect(url_for('disponibilidad', profesor_id=profesor.id))
 
     @app.route('/disponibilidad/<int:item_id>/eliminar', methods=['POST'])

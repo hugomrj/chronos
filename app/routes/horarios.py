@@ -119,6 +119,33 @@ def register_horarios_routes(app):
             return redirect(url_for('dashboard'))
         return render_template('horarios/horarios.html', **_ctx_lista(colegio))
 
+    def _errores_generacion(resultado, colegio, secciones):
+        """Convierte el detalle del motor en errores con enlaces de reparación."""
+        materias = Materia.query.filter_by(
+            colegio_id=colegio.id).order_by(Materia.nombre).all()
+        profesores = Profesor.query.filter_by(
+            colegio_id=colegio.id, activo=True).all()
+        errores = []
+        for texto in (resultado.detalle or []):
+            materia = next(
+                (m for m in sorted(materias, key=lambda x: -len(x.nombre))
+                 if m.nombre in texto), None)
+            seccion = next(
+                (x for x in sorted(
+                    secciones, key=lambda y: -len(f'{y.grado.nombre} {y.nombre}'))
+                 if f'{x.grado.nombre} {x.nombre}' in texto
+                 or x.etiqueta in texto), None)
+            profesor = next(
+                (p for p in sorted(profesores, key=lambda x: -len(x.nombre))
+                 if p.nombre in texto), None)
+            errores.append({
+                'texto': texto,
+                'materia': materia,
+                'seccion': seccion,
+                'profesor': profesor,
+            })
+        return errores
+
     @app.route('/horarios/generar', methods=['POST'])
     @login_required
     def horario_generar():
@@ -182,9 +209,14 @@ def register_horarios_routes(app):
         resultado.advertencias = list(resultado.advertencias) + avisos_sync
 
         if not resultado.ok:
-            return render_template('horarios/horarios.html',
-                                   **_ctx_lista(colegio, resultado=resultado,
-                                                turno_sel=turno.id))
+            return render_template(
+                'horarios/error_generacion.html',
+                resultado=resultado,
+                turno=turno,
+                errores=_errores_generacion(resultado, colegio, secciones),
+                secciones=secciones,
+                volver_url=url_for('horarios', turno_id=turno.id),
+            )
 
         nombre = (request.form.get('nombre') or '').strip()
         if not nombre:
@@ -637,8 +669,13 @@ def register_horarios_routes(app):
 
         if not resultado.ok:
             return render_template(
-                'horarios/detalle.html',
-                **_ctx_detalle(original, colegio, resultado=resultado),
+                'horarios/error_generacion.html',
+                resultado=resultado,
+                version=original,
+                turno=original.turno,
+                errores=_errores_generacion(resultado, colegio, secciones),
+                secciones=secciones,
+                volver_url=url_for('horario_detalle', version_id=original.id),
             )
 
         if original.estado == 'publicado':

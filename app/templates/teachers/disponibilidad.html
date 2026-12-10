@@ -64,7 +64,10 @@
       <div class="field fw-1">
         <label for="dia_semana">Día</label>
         <select class="input vanilla-select" id="dia_semana" name="dia_semana" required>
-          <option value="">Elegí un día</option>
+          <option value="">Elegí un día o rango</option>
+          <option value="1-5" {{ 'selected' if v_dia == '1-5' }}>Lunes a viernes</option>
+          <option value="1-6" {{ 'selected' if v_dia == '1-6' }}>Lunes a sábado</option>
+          <option value="1-7" {{ 'selected' if v_dia == '1-7' }}>Todos los días</option>
           {% for numero, nombre in dias.items() %}
           <option value="{{ numero }}" {{ 'selected' if (v_dia|string) == (numero|string) }}>{{ nombre }}</option>
           {% endfor %}

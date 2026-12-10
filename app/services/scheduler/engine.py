@@ -310,6 +310,55 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                 f'{disponibles - plan} h libres.'
             )
 
+    for seccion in secciones:
+        pares_plan = sum(
+            sm.horas_semanales // 2 for sm in seccion.materias
+            if sm.requiere_bloque_doble and sm.horas_semanales >= 2
+        )
+        capacidad_pares = 0
+        for _dia, del_dia in bloques_por_dia(bloques_clase(seccion.plantilla)).items():
+            ordenados = sorted(del_dia, key=lambda b: (b.hora_inicio, b.hora_fin))
+            tramo = 0
+            anterior = None
+            for b in ordenados:
+                if anterior is not None and b.hora_inicio == anterior.hora_fin:
+                    tramo += 1
+                else:
+                    capacidad_pares += tramo // 2
+                    tramo = 1
+                anterior = b
+            capacidad_pares += tramo // 2
+        if pares_plan > capacidad_pares:
+            faltan = pares_plan - capacidad_pares
+            candidatas = sorted(
+                (sm for sm in seccion.materias
+                 if sm.requiere_bloque_doble and sm.horas_semanales >= 2),
+                key=lambda sm: (sm.horas_semanales, sm.materia.nombre),
+            )
+            sugeridas = []
+            liberados = 0
+            for sm in candidatas:
+                sugeridas.append(
+                    f'{sm.materia.nombre} ({sm.horas_semanales} h)')
+                liberados += sm.horas_semanales // 2
+                if liberados >= faltan:
+                    break
+            sugerencia = ''
+            if sugeridas:
+                sugerencia = (
+                    ' Sugerencia: quitá "Requiere bloque doble" a '
+                    + ', '.join(sugeridas)
+                    + f'; eso libera {liberados} par(es).'
+                )
+            detalle.append(
+                f'{seccion.grado.nombre} {seccion.nombre}: el plan necesita '
+                f'{pares_plan} pares de bloques consecutivos.\n'
+                f'La estructura solo permite {capacidad_pares} en la semana: '
+                f'faltan {faltan} pares.\n'
+                f'{sugerencia.strip()}\n'
+                f'Alternativa: armá tramos de 4 clases seguidas.'
+            )
+
     for item in items:
         if item.horas > len(item.bloques):
             detalle.append(
@@ -345,7 +394,8 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
             ]
             if len(pares) < item.horas // 2:
                 detalle.append(
-                    f'{item.sm.materia.nombre} requiere {item.horas // 2} '
+                    f'{item.sm.materia.nombre} en {item.seccion.grado.nombre} '
+                    f'{item.seccion.nombre}: requiere {item.horas // 2} '
                     f'bloque(s) doble(s) y solo hay {len(pares)} par(es) '
                     f'consecutivo(s) disponible(s).'
                 )
@@ -353,12 +403,59 @@ def generar_horario(secciones, profesores, aulas, reglas, limite_segundos=30, fi
                 detalle.append(
                     f'{item.sm.materia.nombre} requiere bloque doble y su máximo por día es 1.'
                 )
+            dias = len(bloques_por_dia(item.bloques))
+            pares_dia = max(1, item.sm.max_bloques_por_dia // 2)
+            pares_necesarios = item.horas // 2
+            if dias and pares_necesarios > dias * pares_dia:
+                maximo = ((pares_necesarios + dias - 1) // dias) * 2
+                detalle.append(
+                    f'{item.sm.materia.nombre} en {item.seccion.grado.nombre} '
+                    f'{item.seccion.nombre}: tiene {item.horas} h y necesita '
+                    f'{pares_necesarios} bloque(s) doble(s). Con máximo '
+                    f'{item.sm.max_bloques_por_dia}/día solo caben '
+                    f'{dias * pares_dia} par(es) en {dias} día(s). '
+                    f'Subí el máximo por día a {maximo}.'
+                )
 
     for prof in profesores:
+        asignados = [i for i in items if i.profesor and i.profesor.id == prof.id]
+        if asignados:
+            horas_prof = sum(i.horas for i in asignados)
+            bloques_disponibles = {
+                b.id for i in asignados for b in i.bloques
+                if profesor_disponible(prof, b)
+            }
+            if horas_prof > len(bloques_disponibles):
+                cursos_prof = sorted({
+                    f'{i.seccion.grado.nombre} {i.seccion.nombre}'
+                    for i in asignados
+                })
+                detalle.append(
+                    f'{prof.nombre}: tiene {horas_prof} h asignadas en '
+                    f'{", ".join(cursos_prof)}, pero solo '
+                    f'{len(bloques_disponibles)} bloque(s) disponible(s) '
+                    f'según su disponibilidad. Ampliá sus franjas o '
+                    f'repartí las materias con otro docente.'
+                )
         if prof.horas_max_semana and carga[prof.id] > prof.horas_max_semana:
+            cursos = sorted({
+                f'{item.seccion.grado.nombre} {item.seccion.nombre}'
+                for item in items
+                if item.profesor and item.profesor.id == prof.id
+            })
+            materias_prof = sorted({
+                item.sm.materia.nombre for item in items
+                if item.profesor and item.profesor.id == prof.id
+            })
+            contexto = ''
+            if cursos:
+                contexto += f' Cursos: {", ".join(cursos)}.'
+            if materias_prof:
+                contexto += f' Materias: {", ".join(materias_prof[:5])}.'
             detalle.append(
                 f'{prof.nombre}: carga asignada {carga[prof.id]} h '
                 f'supera su máximo semanal de {prof.horas_max_semana} h.'
+                f'{contexto}'
             )
 
     if detalle:

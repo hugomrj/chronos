@@ -213,11 +213,34 @@ def register_schedule_routes(app):
         disponible = _clase_count(seccion.plantilla)
         gm_map = {gm.materia_id: gm for gm in PlanMateria.query.filter_by(
             plan_id=seccion.plan_id).all()}
+        profesores_activos = Profesor.query.filter_by(
+            colegio_id=seccion.anio_lectivo.colegio_id, activo=True).all()
+        sin_docente = set()
+        for sm in items:
+            hay = False
+            for prof in profesores_activos:
+                if sm.materia not in prof.materias:
+                    continue
+                if (sm.materia.especialidades and (
+                        not seccion.especialidad
+                        or seccion.especialidad not in prof.especialidades)):
+                    continue
+                permitidas = {
+                    f.seccion_id for f in prof.materia_secciones
+                    if f.materia_id == sm.materia_id
+                }
+                if permitidas and seccion.id not in permitidas:
+                    continue
+                hay = True
+                break
+            if not hay:
+                sin_docente.add(sm.id)
         return dict(
             crumb=f'Plan · {seccion.grado.nombre} {seccion.nombre}',
             seccion=seccion,
             items=items,
             gm_map=gm_map,
+            sin_docente=sin_docente,
             total_horas=total,
             disponible=disponible,
             materias=[
@@ -616,10 +639,7 @@ def register_schedule_routes(app):
 
         materia_id = parse_int(request.form.get('materia_id'))
         original_id = parse_int(request.form.get('materia_original'))
-        horas_por_curso = {}
-        for g in plan.grados:
-            horas_por_curso[str(g.id)] = (
-                parse_int(request.form.get(f'horas_{g.id}'), 0) or 0)
+        horas = parse_int(request.form.get('horas_semanales'))
         max_dia = parse_int(request.form.get('max_bloques_por_dia'), 2) or 2
         doble = request.form.get('requiere_bloque_doble') == 'on'
 
@@ -639,10 +659,8 @@ def register_schedule_routes(app):
         elif materia.especialidades and (
                 not plan.especialidad or plan.especialidad not in materia.especialidades):
             errors.append('La materia no pertenece a la especialidad del plan.')
-        if any(h < 0 for h in horas_por_curso.values()):
-            errors.append('Las horas por curso no pueden ser negativas.')
-        if sum(horas_por_curso.values()) < 1:
-            errors.append('Cargá horas al menos en un curso.')
+        if horas is None or horas < 1:
+            errors.append('Cargá las horas semanales de la materia.')
         if max_dia < 1:
             errors.append('El máximo por día debe ser mayor a cero.')
 
@@ -677,7 +695,7 @@ def register_schedule_routes(app):
             edit = PlanMateria(plan_id=plan.id, materia_id=materia.id)
             db.session.add(edit)
 
-        edit.horas_por_curso = horas_por_curso
+        edit.horas_semanales = horas
         edit.max_bloques_por_dia = max_dia
         edit.requiere_bloque_doble = doble
         db.session.flush()
@@ -1091,10 +1109,7 @@ def register_schedule_routes(app):
         if edit is not None:
             materia = edit.materia
 
-        horas_por_curso = {}
-        for g in plan.grados:
-            horas_por_curso[str(g.id)] = (
-                parse_int(request.form.get(f'horas_{g.id}'), 0) or 0)
+        horas = parse_int(request.form.get('horas_semanales'))
         max_dia = parse_int(request.form.get('max_bloques_por_dia'), 2) or 2
         doble = request.form.get('requiere_bloque_doble') == 'on'
         profesor_id = parse_int(request.form.get('profesor_id'))
@@ -1116,10 +1131,8 @@ def register_schedule_routes(app):
                 not seccion.especialidad or
                 seccion.especialidad not in materia.especialidades):
             errors.append('La materia no pertenece a la especialidad de la sección.')
-        if any(h < 0 for h in horas_por_curso.values()):
-            errors.append('Las horas por curso no pueden ser negativas.')
-        if sum(horas_por_curso.values()) < 1:
-            errors.append('Cargá horas al menos en un curso.')
+        if horas is None or horas < 1:
+            errors.append('Cargá las horas semanales de la materia.')
         if max_dia < 1:
             errors.append('El máximo por día debe ser mayor a cero.')
         if fijado and not profesor:
@@ -1162,7 +1175,7 @@ def register_schedule_routes(app):
             edit = SeccionMateria(seccion_id=seccion.id, materia_id=materia.id)
             db.session.add(edit)
 
-        edit.horas_por_curso = horas_por_curso
+        edit.horas_semanales = horas
         edit.max_bloques_por_dia = max_dia
         edit.requiere_bloque_doble = doble
         edit.profesor_id = profesor.id if profesor else None

@@ -156,7 +156,8 @@
       <div class="field fw-full">
         <label class="switch-row">
           <input type="checkbox" class="switch" name="requiere_bloque_doble" {{ 'checked' if v_doble }}>
-          <span class="switch-state"></span>
+          <span class="switch-state switch-state-bool"></span>
+          <span class="switch-title">Requiere bloque doble</span>
         </label>
         <div class="hint">Bloques consecutivos para talleres, laboratorios o educación física.</div>
       </div>
@@ -189,7 +190,8 @@
       <div class="field fw-full">
         <label class="switch-row">
           <input type="checkbox" class="switch" name="profesor_fijado" {{ 'checked' if v_fijado }}>
-          <span class="switch-state"></span>
+          <span class="switch-state switch-state-bool"></span>
+          <span class="switch-title">Fijar profesor</span>
         </label>
         <div class="hint">Si lo fijás, el generador no cambiará al profesor de esta materia.</div>
       </div>
@@ -203,7 +205,7 @@
 </section>
 {% endif %}
 
-  {% if items %}
+  {% if items and not (request.args.get('nuevo') or edit or form) %}
   <div class="bulk-plan">
     <b>Filtros</b>
     <input class="input" id="buscarMateriaSeccion" type="search"
@@ -218,6 +220,7 @@
   </div>
   {% endif %}
 
+{% if not (request.args.get('nuevo') or edit or form) %}
 <section class="panel glass">
   <div class="panel-head">
     <h2>Plan de la sección</h2>
@@ -263,6 +266,9 @@
           {% if sm.profesor %}
             {{ sm.profesor.nombre }}
             {% if sm.profesor_fijado %}<span class="status" style="color: var(--acc-txt)">Fijado</span>{% endif %}
+          {% elif sm.id in sin_docente %}
+            <span class="status" style="color: var(--warn)"
+                  title="No hay profesor habilitado">Sin docente</span>
           {% else %}
             <span class="status off">Automático</span>
           {% endif %}
@@ -290,6 +296,7 @@
     <a href="{{ url_for('plan_materias', plan_id=seccion.plan_id) }}" class="btn btn-ghost btn-sm">Editar materias del plan</a>
   </div>
 </section>
+{% endif %}
 <script>
 (function () {
   const buscar = document.getElementById('buscarMateriaSeccion');

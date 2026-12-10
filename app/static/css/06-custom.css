@@ -2077,8 +2077,14 @@ a.btn, a.btn:hover, a.btn:focus, a.btn:active {
   border-bottom: 1px solid var(--brd);
 }
 .alert-item:last-child { border-bottom: 0; }
-.alert-item-text { font-size: 0.875rem; line-height: 1.5; }
+.alert-item-text { font-size: 0.875rem; line-height: 1.55; white-space: pre-line; }
 .alert-item-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; flex-shrink: 0; }
 @media (max-width: 720px) {
   .alert-item { flex-direction: column; }
 }
+
+
+/* Switches con etiqueta propia: Sí / No */
+.switch-state-bool::before { content: 'No'; }
+input.switch:checked ~ .switch-state-bool::before { content: 'Sí'; }
+.switch-title { font-size: 0.84rem; font-weight: 600; color: var(--text); }
