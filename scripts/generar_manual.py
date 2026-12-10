@@ -359,10 +359,10 @@ def html_manual(fecha):
   </div>
 
   <h2><span class="num">8</span>Crear las secciones</h2>
-  <p>Una sección es un curso concreto: por ejemplo, <i>1er grado, turno mañana, división A</i>. Para crearla elegís:</p>
+  <p>Una sección es un curso concreto: por ejemplo, <i>1er grado, turno mañana, seccion A</i>. Para crearla elegís:</p>
   <ul>
     <li>Grado y turno.</li>
-    <li>Nombre o división (A, B, Única).</li>
+    <li>Nombre o seccion (A, B, Única).</li>
     <li>Plantilla de horario del turno.</li>
     <li>Aula base (opcional).</li>
   </ul>

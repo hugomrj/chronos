@@ -39,7 +39,7 @@ class Seccion(BaseModel):
 
     @property
     def etiqueta(self):
-        """Curso cuando no tiene división, o curso + división."""
+        """Curso cuando no tiene seccion, o curso + seccion."""
         if not self.nombre:
             return self.grado.nombre
         return f'{self.grado.nombre} · {self.nombre}'
