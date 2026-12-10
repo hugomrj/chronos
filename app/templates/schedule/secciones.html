@@ -55,7 +55,7 @@
         <select class="input vanilla-select" id="grado_id" name="grado_id" required>
           <option value="">Seleccioná un grado o curso</option>
           {% for g in grados %}
-          <option value="{{ g.id }}" {{ 'selected' if (v_grado|string) == (g.id|string) }}>{{ g.nivel.nombre }} · {{ g.nombre }}</option>
+          <option value="{{ g.id }}" data-nivel="{{ g.nivel_id }}" data-especialidad="{{ g.especialidad_id or '' }}" {{ 'selected' if (v_grado|string) == (g.id|string) }}>{{ g.nivel.nombre }} · {{ g.nombre }}</option>
           {% endfor %}
         </select>
       </div>
@@ -64,7 +64,7 @@
         <select class="input vanilla-select" id="plan_id" name="plan_id">
           <option value="">Seleccioná un plan</option>
           {% for p in planes %}
-          <option value="{{ p.id }}" {{ 'selected' if (v_plan|string) == (p.id|string) }}>
+          <option value="{{ p.id }}" data-nivel="{{ p.nivel_id }}" data-especialidad="{{ p.especialidad_id or '' }}" {{ 'selected' if (v_plan|string) == (p.id|string) }}>
             {{ p.nombre }}{% if p.especialidad %} · {{ p.especialidad.nombre }}{% endif %}
           </option>
           {% endfor %}
@@ -266,6 +266,34 @@
   }
   grado.addEventListener('change', actualizar);
   actualizar();
+})();
+</script>
+<script>
+(function () {
+  const grado = document.getElementById('grado_id');
+  const plan = document.getElementById('plan_id');
+  if (!grado || !plan) return;
+
+  function filtrarPlanes() {
+    const optG = grado.options[grado.selectedIndex];
+    const nivel = optG ? optG.dataset.nivel : '';
+    const esp = optG ? optG.dataset.especialidad : '';
+    Array.from(plan.options).forEach(opt => {
+      if (!opt.value) return;
+      const nivelOk = !nivel || opt.dataset.nivel === nivel;
+      const espOk = !esp || !opt.dataset.especialidad
+        || opt.dataset.especialidad === esp;
+      opt.hidden = !(nivelOk && espOk);
+      opt.disabled = !(nivelOk && espOk);
+    });
+    if (plan.selectedOptions[0] && plan.selectedOptions[0].disabled) {
+      plan.value = '';
+    }
+    if (plan._vanilla) plan._vanilla.refresh();
+  }
+
+  grado.addEventListener('change', filtrarPlanes);
+  filtrarPlanes();
 })();
 </script>
 {% endblock %}

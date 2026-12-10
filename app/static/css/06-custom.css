@@ -1998,3 +1998,11 @@ a.btn, a.btn:hover, a.btn:focus, a.btn:active {
 .horas-curso-row + .horas-curso-row { border-top: 1px solid var(--brd); }
 .horas-curso-row label { font-size: 0.85rem; font-weight: 600; }
 .horas-curso-row .input { width: 100%; }
+
+
+/* Estado visible del switch de instalación limpia */
+.switch-row.is-on {
+  padding: 0.35rem 0.65rem;
+  border-radius: 0.5rem;
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+}

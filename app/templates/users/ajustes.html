@@ -1,6 +1,24 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import page_head, form_errors %}
-{% block title %}Ajustes de instancia{% endblock %}
+{% block title %}Ajustes de instancia
+<script>
+(function () {
+  const chk = document.getElementById('limpiar');
+  const estado = document.getElementById('limpiarEstado');
+  const fila = chk ? chk.closest('.switch-row') : null;
+  if (!chk || !estado) return;
+
+  function actualizar() {
+    estado.textContent = chk.checked ? '— Sí' : '— No';
+    estado.style.color = chk.checked ? 'var(--acc-txt)' : 'var(--text-2)';
+    if (fila) fila.classList.toggle('is-on', chk.checked);
+  }
+
+  chk.addEventListener('change', actualizar);
+  actualizar();
+})();
+</script>
+{% endblock %}
 
 {% block content %}
 {{ page_head('Ajustes de instancia',
@@ -61,6 +79,7 @@
     <span class="status">SQL</span>
   </div>
 
+  <div class="form-panel">
   <p class="hint" style="margin: 0 0 1rem;">
     Descarga una copia completa de la base en formato SQL (estructura y datos).
     El archivo incluye usuarios y hashes de contraseñas: guardalo en un lugar seguro.
@@ -72,6 +91,7 @@
       Descargar SQL
     </a>
   </div>
+  </div>
 </section>
 
 <section class="panel glass" style="margin-top: 1rem;">
@@ -80,6 +100,7 @@
     <span class="status">Peligroso</span>
   </div>
 
+  <div class="form-panel">
   <p class="hint" style="margin: 0 0 1rem;">
     Subí un archivo <code>.sql</code> generado con “Descargar SQL”.
     Si marcás <b>instalación limpia</b>, se borra la base actual y se crea de nuevo.
@@ -100,11 +121,11 @@
       </div>
 
       <div class="field fw-full">
-        <label class="switch-row">
-          <input type="checkbox" class="switch" name="limpiar">
-          <span class="switch-state"></span>
-          <span style="margin-left: .5rem; font-weight: 600;">
+        <label class="switch-row" for="limpiar">
+          <input type="checkbox" class="switch" id="limpiar" name="limpiar">
+          <span style="margin-left:.5rem; font-weight:600;">
             Instalación limpia: borrar y recrear la base
+            <b id="limpiarEstado" style="color:var(--text-2);">— No</b>
           </span>
         </label>
         <div class="hint">
@@ -125,5 +146,24 @@
       <button class="btn btn-danger" type="submit">Restaurar base</button>
     </div>
   </form>
+  </div>
 </section>
+
+<script>
+(function () {
+  const chk = document.getElementById('limpiar');
+  const estado = document.getElementById('limpiarEstado');
+  const fila = chk ? chk.closest('.switch-row') : null;
+  if (!chk || !estado) return;
+
+  function actualizar() {
+    estado.textContent = chk.checked ? '— Sí' : '— No';
+    estado.style.color = chk.checked ? 'var(--acc-txt)' : 'var(--text-2)';
+    if (fila) fila.classList.toggle('is-on', chk.checked);
+  }
+
+  chk.addEventListener('change', actualizar);
+  actualizar();
+})();
+</script>
 {% endblock %}

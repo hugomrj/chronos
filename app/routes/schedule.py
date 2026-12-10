@@ -829,6 +829,10 @@ def register_schedule_routes(app):
                 errors.append('Seleccioná un plan válido.')
             elif grado and plan.nivel_id != grado.nivel_id:
                 errors.append('El plan pertenece a otro nivel.')
+            elif (grado and plan.especialidad_id and grado.especialidad_id
+                  and plan.especialidad_id != grado.especialidad_id):
+                errors.append(
+                    'El plan no corresponde a la especialidad del curso.')
             if not turno:
                 errors.append('Seleccioná un turno válido.')
             if not plantilla:
@@ -1209,6 +1213,15 @@ def register_schedule_routes(app):
         seccion = _seccion(seccion_id, colegio)
         if not _planificada(seccion):
             flash('Planificá la sección antes de sincronizar.', 'warning')
+            return redirect(url_for('secciones', editar=seccion.id))
+
+        plan = seccion.plan
+        if (plan and plan.especialidad_id and seccion.grado.especialidad_id
+                and plan.especialidad_id != seccion.grado.especialidad_id):
+            flash(
+                f'El plan {plan.nombre} no corresponde a la especialidad del '
+                f'curso {seccion.etiqueta}. Elegí un plan de la misma '
+                f'especialidad.', 'error')
             return redirect(url_for('secciones', editar=seccion.id))
 
         creados = actualizados = 0
