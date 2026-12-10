@@ -1,6 +1,33 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import form_errors, icon_editar, icon_eliminar, empty_state %}
-{% block title %}Plan · {{ seccion.etiqueta }}{% endblock %}
+{% block title %}Plan · {{ seccion.etiqueta }}<script>
+(function () {
+  const buscar = document.getElementById('buscarMateriaSeccion');
+  const filtro = document.getElementById('filtroProfesor');
+  const contador = document.getElementById('contadorMaterias');
+  const filas = Array.from(document.querySelectorAll('.materia-row'));
+  if (!buscar || !filtro || !contador) return;
+
+  function aplicar() {
+    const q = buscar.value.trim().toLowerCase();
+    const estado = filtro.value;
+    let visibles = 0;
+    filas.forEach(fila => {
+      const coincideTexto = !q || fila.dataset.search.includes(q);
+      const coincideProfesor = !estado || fila.dataset.profesor === estado;
+      const visible = coincideTexto && coincideProfesor;
+      fila.hidden = !visible;
+      if (visible) visibles += 1;
+    });
+    contador.textContent = visibles + ' de ' + filas.length + ' materia(s)';
+  }
+
+  buscar.addEventListener('input', aplicar);
+  filtro.addEventListener('change', aplicar);
+  aplicar();
+})();
+</script>
+{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -176,6 +203,21 @@
 </section>
 {% endif %}
 
+  {% if items %}
+  <div class="bulk-plan">
+    <b>Filtros</b>
+    <input class="input" id="buscarMateriaSeccion" type="search"
+           placeholder="Buscar materia o área…" autocomplete="off">
+    <select class="input vanilla-select" id="filtroProfesor">
+      <option value="">Todas las materias</option>
+      <option value="auto">Sin profesor</option>
+      <option value="asignado">Con profesor</option>
+      <option value="fijado">Profesor fijado</option>
+    </select>
+    <span class="hint" id="contadorMaterias" style="margin-left:auto;"></span>
+  </div>
+  {% endif %}
+
 <section class="panel glass">
   <div class="panel-head">
     <h2>Plan de la sección</h2>
@@ -203,7 +245,10 @@
     </thead>
     <tbody>
       {% for sm in items %}
-      <tr>
+      {% set estado_prof = 'fijado' if sm.profesor and sm.profesor_fijado
+         else ('asignado' if sm.profesor else 'auto') %}
+      <tr class="materia-row" data-profesor="{{ estado_prof }}"
+          data-search="{{ sm.materia.nombre|lower }} {{ (sm.materia.area.nombre if sm.materia.area else '')|lower }}">
         <td><b>{{ sm.materia.nombre }}</b></td>
         {% set gm = gm_map.get(sm.materia_id) %}
         <td>
@@ -245,4 +290,31 @@
     <a href="{{ url_for('plan_materias', plan_id=seccion.plan_id) }}" class="btn btn-ghost btn-sm">Editar materias del plan</a>
   </div>
 </section>
+<script>
+(function () {
+  const buscar = document.getElementById('buscarMateriaSeccion');
+  const filtro = document.getElementById('filtroProfesor');
+  const contador = document.getElementById('contadorMaterias');
+  const filas = Array.from(document.querySelectorAll('.materia-row'));
+  if (!buscar || !filtro || !contador) return;
+
+  function aplicar() {
+    const q = buscar.value.trim().toLowerCase();
+    const estado = filtro.value;
+    let visibles = 0;
+    filas.forEach(fila => {
+      const coincideTexto = !q || fila.dataset.search.includes(q);
+      const coincideProfesor = !estado || fila.dataset.profesor === estado;
+      const visible = coincideTexto && coincideProfesor;
+      fila.hidden = !visible;
+      if (visible) visibles += 1;
+    });
+    contador.textContent = visibles + ' de ' + filas.length + ' materia(s)';
+  }
+
+  buscar.addEventListener('input', aplicar);
+  filtro.addEventListener('change', aplicar);
+  aplicar();
+})();
+</script>
 {% endblock %}

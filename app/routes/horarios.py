@@ -6,7 +6,8 @@ from sqlalchemy.exc import IntegrityError
 
 from app.extensions import db
 from app.models import (
-    Aula, Bloque, HorarioCelda, HorarioVersion, PlanMateria, Profesor, Regla,
+    Aula, Bloque, HorarioCelda, HorarioVersion, Materia, PlanMateria, Profesor,
+    Regla,
     Seccion, SeccionMateria, Turno,
 )
 from app.services.scheduler.constraints import profesor_disponible
@@ -501,6 +502,42 @@ def register_horarios_routes(app):
     # ------------------------------------------------------------------
     # ESTADO DE LA VERSIÓN
     # ------------------------------------------------------------------
+    @app.route('/horarios/<int:version_id>/alertas')
+    @login_required
+    def horario_alertas(version_id):
+        colegio = colegio_actual()
+        if not colegio:
+            flash('Primero creá un colegio para continuar.', 'warning')
+            return redirect(url_for('dashboard'))
+        version = _version_de_colegio(version_id, colegio)
+        secciones = _secciones_de_version(version)
+        materias = Materia.query.filter_by(
+            colegio_id=colegio.id).order_by(Materia.nombre).all()
+
+        alertas = []
+        for texto in (version.advertencias or []):
+            materia = next(
+                (m for m in sorted(materias, key=lambda x: -len(x.nombre))
+                 if m.nombre in texto), None)
+            seccion = next(
+                (s for s in sorted(
+                    secciones,
+                    key=lambda x: -len(f'{x.grado.nombre} {x.nombre}'))
+                 if f'{s.grado.nombre} {s.nombre}' in texto
+                 or s.etiqueta in texto), None)
+            alertas.append({
+                'texto': texto,
+                'materia': materia,
+                'seccion': seccion,
+            })
+
+        return render_template(
+            'horarios/alertas.html',
+            version=version,
+            alertas=alertas,
+            crumb='Alertas del horario',
+        )
+
     @app.route('/horarios/<int:version_id>/publicar', methods=['POST'])
     @login_required
     def horario_publicar(version_id):
@@ -604,20 +641,19 @@ def register_horarios_routes(app):
                 **_ctx_detalle(original, colegio, resultado=resultado),
             )
 
-        nueva = HorarioVersion(
-            anio_lectivo_id=original.anio_lectivo_id,
-            turno_id=original.turno_id,
-            nombre=f'Regeneración de {original.nombre or ("Versión " + str(original.id))}',
-            estado='borrador',
-            notas=(f"Regenerada automáticamente; se conservaron {len(fijados)} "
-                   f"celda(s) fijada(s)."),
-        )
-        db.session.add(nueva)
+        if original.estado == 'publicado':
+            flash('No se puede regenerar una versión publicada. '
+                  'Archivála o duplicála como borrador.', 'error')
+            return redirect(url_for('horario_detalle', version_id=original.id))
+
+        # Regenerar reemplaza la misma versión, no crea otra.
+        for celda in list(original.celdas):
+            db.session.delete(celda)
         db.session.flush()
 
         for a in resultado.asignaciones:
             db.session.add(HorarioCelda(
-                version_id=nueva.id,
+                version_id=original.id,
                 seccion_materia_id=a.seccion_materia_id,
                 bloque_id=a.bloque_id,
                 aula_id=a.aula_id,
@@ -626,6 +662,11 @@ def register_horarios_routes(app):
                 origen='manual' if a.fijado else 'auto',
             ))
 
+        original.estado = 'borrador'
+        original.notas = (f"Regenerada automáticamente; se conservaron "
+                           f"{len(fijados)} celda(s) fijada(s).")
+        original.advertencias = list(resultado.advertencias)
+
         try:
             db.session.commit()
         except IntegrityError:
@@ -633,11 +674,9 @@ def register_horarios_routes(app):
             flash('La regeneración produjo conflictos y no se guardó.', 'error')
             return redirect(url_for('horario_detalle', version_id=original.id))
 
-        flash(f'Horario regenerado con {len(fijados)} celda(s) fijada(s) conservada(s).',
-              'success')
-        for advertencia in resultado.advertencias:
-            flash(advertencia, 'warning')
-        return redirect(url_for('horario_detalle', version_id=nueva.id))
+        flash(f'Horario regenerado en la misma versión. '
+              f'Se conservaron {len(fijados)} celda(s) fijada(s).', 'success')
+        return redirect(url_for('horario_detalle', version_id=original.id))
 
     @app.route('/horarios/<int:version_id>/eliminar', methods=['POST'])
     @login_required

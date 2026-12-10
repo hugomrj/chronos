@@ -2066,3 +2066,19 @@ a.btn, a.btn:hover, a.btn:focus, a.btn:active {
 .units-table .status { white-space: nowrap; }
 .units-table th:last-child { width: 150px; }
 .units-table .actions-cell { flex-wrap: nowrap; justify-content: flex-end; }
+
+/* Página de alertas de una versión */
+.alert-item {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--brd);
+}
+.alert-item:last-child { border-bottom: 0; }
+.alert-item-text { font-size: 0.875rem; line-height: 1.5; }
+.alert-item-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; flex-shrink: 0; }
+@media (max-width: 720px) {
+  .alert-item { flex-direction: column; }
+}

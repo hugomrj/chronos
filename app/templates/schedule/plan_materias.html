@@ -1,20 +1,6 @@
 {% extends 'layout/base.html' %}
 {% from 'academic/_partials.html' import form_errors, icon_editar, icon_eliminar, empty_state %}
-{% block title %}Materias del plan · {{ plan.nombre }}<script>
-(function () {
-  const input = document.getElementById('buscarMateria');
-  if (!input) return;
-  const filas = Array.from(document.querySelectorAll('.materia-row'));
-
-  input.addEventListener('input', function () {
-    const q = input.value.trim().toLowerCase();
-    filas.forEach(fila => {
-      fila.hidden = q && !fila.dataset.search.includes(q);
-    });
-  });
-})();
-</script>
-{% endblock %}
+{% block title %}Materias del plan · {{ plan.nombre }}{% endblock %}
 
 {% block content %}
 <div class="page-head">
@@ -119,17 +105,18 @@
 {% endif %}
 
 {% if not (request.args.get('nuevo') or edit or form) %}
-<section class="panel glass">
-  <div class="panel-head">
-    <h2>Materias del plan</h2>
-    <span class="hint">El plan base se copia al crear cada sección</span>
-  </div>
-
   <div class="bulk-plan">
     <b>Filtros</b>
     <input class="input" id="buscarMateria" type="search"
            placeholder="Buscar materia o área…" autocomplete="off"
            style="max-width: 20rem;">
+  </div>
+
+
+<section class="panel glass">
+  <div class="panel-head">
+    <h2>Materias del plan</h2>
+    <span class="hint">El plan base se copia al crear cada sección</span>
   </div>
 
   {% if items %}

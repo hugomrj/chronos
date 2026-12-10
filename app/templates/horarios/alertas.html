@@ -1,0 +1,46 @@
+{% extends 'layout/base.html' %}
+{% block title %}Alertas del horario{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <a href="{{ url_for('horario_detalle', version_id=version.id) }}" class="btn-back">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+      Volver al horario
+    </a>
+    <h1>Alertas del horario</h1>
+    <p>{{ version.nombre or ('Versión ' ~ version.id) }} · {{ version.anio_lectivo.nombre }} · {{ version.turno.nombre }}</p>
+  </div>
+</div>
+
+<section class="panel glass">
+  <div class="panel-head">
+    <h2>Advertencias de generación</h2>
+    <span class="hint">{{ alertas|length }} alerta(s)</span>
+  </div>
+
+  {% if alertas %}
+  <div class="form-panel">
+    {% for a in alertas %}
+    <div class="alert-item">
+      <div class="alert-item-text">{{ a.texto }}</div>
+      <div class="alert-item-actions">
+        {% if a.materia %}
+        <a class="btn btn-ghost btn-sm"
+           href="{{ url_for('profesores', materia_id=a.materia.id) }}">Buscar docente</a>
+        {% endif %}
+        {% if a.seccion %}
+        <a class="btn btn-ghost btn-sm"
+           href="{{ url_for('seccion_plan', seccion_id=a.seccion.id) }}">Ver plan de la sección</a>
+        {% endif %}
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="form-panel">
+    <p class="hint">Esta versión no tiene alertas guardadas.</p>
+  </div>
+  {% endif %}
+</section>
+{% endblock %}
