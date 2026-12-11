@@ -379,8 +379,15 @@ def register_plan_routes(app):
         if item.colegio_id != colegio.id:
             abort(404)
         if Seccion.query.filter_by(plan_id=item.id).first():
-            flash('No se puede eliminar: hay secciones asociadas a este plan.', 'error')
+            flash('No se puede eliminar: hay unidades académicas asociadas '
+                  'a este plan.', 'error')
             return redirect(url_for('planes'))
+
+        # Las materias y cursos del plan son datos propios: se eliminan con él.
+        PlanMateria.query.filter_by(plan_id=item.id).delete(
+            synchronize_session=False)
+        PlanGrado.query.filter_by(plan_id=item.id).delete(
+            synchronize_session=False)
         try:
             db.session.delete(item)
             db.session.commit()

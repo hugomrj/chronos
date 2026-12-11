@@ -260,7 +260,10 @@
             <a href="{{ url_for('planes', editar=p.id) }}" class="icon-btn" data-tip="Editar">{{ icon_editar() }}</a>
             <button type="button" class="icon-btn danger" data-tip="Eliminar"
                     data-del-url="{{ url_for('plan_eliminar', item_id=p.id) }}"
-                    data-del-name="{{ p.nombre }}">{{ icon_eliminar() }}</button>
+                    data-del-name="{{ p.nombre }}"
+                    data-del-blocked="{{ '1' if p.secciones else '' }}"
+                    data-del-warning="El plan {{ p.nombre }} está siendo usado por {{ p.secciones|length }} unidad(es) académica(s). Cambiales el plan o eliminá esas unidades antes de borrarlo."
+                    >{{ icon_eliminar() }}</button>
           </div>
         </td>
       </tr>

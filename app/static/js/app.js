@@ -88,8 +88,20 @@ document.addEventListener('DOMContentLoaded', function(){
   document.addEventListener('click', e => {
     const dl = e.target.closest('[data-del-url]');
     if (!dl) return;
-    pendingDeleteUrl = dl.dataset.delUrl;
     const nombre = dl.dataset.delName || 'este registro';
+    const titulo = document.getElementById('delTitle');
+    if (dl.dataset.delBlocked) {
+      pendingDeleteUrl = null;
+      titulo.textContent = 'No se puede eliminar';
+      document.getElementById('delSub').textContent =
+        dl.dataset.delWarning || 'Este registro tiene datos relacionados.';
+      btnDel.style.display = 'none';
+      ovDel.classList.add('show');
+      return;
+    }
+    pendingDeleteUrl = dl.dataset.delUrl;
+    titulo.textContent = 'Eliminar registro';
+    btnDel.style.display = '';
     document.getElementById('delSub').innerHTML =
       '¿Seguro que deseas eliminar <b style="color:var(--text)">' + nombre + '</b>? Esta acción no se puede deshacer.';
     ovDel.classList.add('show');
